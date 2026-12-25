@@ -6,4 +6,5 @@ artifacts/
 *.xcarchive
 Phone.xcodeproj/
 xcuserdata/
-
+__pycache__/
+*.pyc
