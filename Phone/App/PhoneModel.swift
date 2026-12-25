@@ -46,12 +46,14 @@ final class PhoneModel: ObservableObject {
 
     func append(_ value: String) {
         if let code = input.append(value) {
+            input.clear()
             activeSheet = code.sheet
         }
     }
 
     func appendPlus() {
         if let code = input.appendPlus() {
+            input.clear()
             activeSheet = code.sheet
         }
     }
@@ -69,4 +71,3 @@ final class PhoneModel: ObservableObject {
         self.identifiers = identifiers
     }
 }
-

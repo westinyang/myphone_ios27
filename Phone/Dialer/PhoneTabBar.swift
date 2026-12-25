@@ -22,6 +22,13 @@ private enum PhoneTab: String, CaseIterable, Identifiable {
         case .keypad: "circle.grid.3x3.fill"
         }
     }
+
+    var iconSize: CGFloat {
+        switch self {
+        case .keypad: 22.8
+        default: 23
+        }
+    }
 }
 
 struct PhoneTabBar: View {
@@ -57,7 +64,7 @@ struct PhoneTabBar: View {
 
     private var searchButton: some View {
         Image(systemName: "magnifyingglass")
-            .font(.system(size: 24, weight: .semibold))
+            .font(.system(size: 23.2, weight: .semibold))
             .foregroundStyle(Color.primary)
             .frame(
                 width: DialerMetrics.tabBarSearchSize,
@@ -84,7 +91,7 @@ struct PhoneTabBar: View {
 
             VStack(spacing: 2) {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 23, weight: .semibold))
+                    .font(.system(size: tab.iconSize, weight: .semibold))
                     .frame(height: 27)
                 Text(tab.title)
                     .font(PhoneTypography.tabLabel)

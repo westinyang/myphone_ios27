@@ -2,10 +2,8 @@ import SwiftUI
 
 struct CallControls: View {
     let canDelete: Bool
-    let canCall: Bool
     let onCall: () -> Void
     let onDelete: () -> Void
-    let onDeleteLongPress: () -> Void
 
     var body: some View {
         ZStack {
@@ -43,16 +41,16 @@ struct CallControls: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("call-button")
         .accessibilityLabel("呼叫")
-        .accessibilityHint(canCall ? "使用系统电话呼叫此号码" : "请输入号码")
+        .accessibilityHint("此演示不执行呼叫")
     }
 
     private var contactButton: some View {
         Button(action: {}) {
             Image(systemName: "person.crop.circle.badge.plus")
                 .resizable()
-                .scaledToFit()
-                .frame(width: 26, height: 22)
+                .frame(width: 28.55, height: 23.76)
                 .foregroundStyle(Color.primary)
+                .offset(x: -0.9, y: 0.9)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -62,43 +60,61 @@ struct CallControls: View {
     }
 
     private var deleteButton: some View {
-        DeleteKeyButton(onTap: onDelete, onLongPress: onDeleteLongPress)
+        DeleteKeyButton(onDelete: onDelete)
     }
 }
 
 private struct DeleteKeyButton: View {
-    let onTap: () -> Void
-    let onLongPress: () -> Void
+    let onDelete: () -> Void
 
-    @State private var longPressHandled = false
+    @State private var repeatTask: Task<Void, Never>?
+    @State private var repeated = false
 
     var body: some View {
         Button {
-            if longPressHandled {
-                longPressHandled = false
-                return
+            if repeated {
+                repeated = false
+            } else {
+                onDelete()
             }
-            onTap()
         } label: {
             Image(systemName: "delete.left.fill")
                 .resizable()
-                .scaledToFit()
-                .frame(width: 33, height: 24)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.primary)
+                .frame(width: 38.9, height: 24)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color.primary, Color.primary.opacity(0.102))
+                .offset(y: 0.6)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.45)
-                .onEnded { _ in
-                    longPressHandled = true
-                    onLongPress()
-                }
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in beginHolding() }
+                .onEnded { _ in endHolding() }
         )
         .accessibilityIdentifier("delete-button")
         .accessibilityLabel("删除")
-        .accessibilityHint("点按删除一位，长按清空")
+        .accessibilityHint("点按删除一位，长按快速连续删除")
+        .onDisappear { endHolding() }
+    }
+
+    private func beginHolding() {
+        guard repeatTask == nil else { return }
+        repeated = false
+        repeatTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(380))
+            guard !Task.isCancelled else { return }
+            repeated = true
+            while !Task.isCancelled {
+                onDelete()
+                try? await Task.sleep(for: .milliseconds(70))
+            }
+        }
+    }
+
+    private func endHolding() {
+        repeatTask?.cancel()
+        repeatTask = nil
     }
 }

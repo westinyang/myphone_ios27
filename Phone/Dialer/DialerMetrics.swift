@@ -3,13 +3,13 @@ import CoreGraphics
 enum DialerMetrics {
     static let referenceSize = CGSize(width: 440, height: 956)
 
-    static let referenceTopGap: CGFloat = 205.7
+    static let referenceTopGap: CGFloat = 206.0
     static let keyDiameterMaximum: CGFloat = 88
     static let minimumSideMargin: CGFloat = 12
     static let keyHorizontalGap: CGFloat = 24
     static let keyRowGap: CGFloat = 20
     static let callDiameter: CGFloat = 89.33
-    static let keypadToCallGap: CGFloat = 25.65
+    static let keypadToCallGap: CGFloat = 25.35
     static let tabBarHeight: CGFloat = 62
     static let tabBarHorizontalMargin: CGFloat = 21
     static let tabBarBottomMargin: CGFloat = 21

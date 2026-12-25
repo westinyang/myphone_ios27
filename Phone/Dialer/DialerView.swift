@@ -2,7 +2,6 @@ import SwiftUI
 
 struct DialerView: View {
     @ObservedObject var model: PhoneModel
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -42,10 +41,8 @@ struct DialerView: View {
 
             CallControls(
                 canDelete: model.canDelete,
-                canCall: model.canCall,
-                onCall: handleCall,
-                onDelete: handleDelete,
-                onDeleteLongPress: handleClear
+                onCall: {},
+                onDelete: handleDelete
             )
 
             Spacer(minLength: 0)
@@ -73,14 +70,4 @@ struct DialerView: View {
         model.deleteOne()
     }
 
-    private func handleClear() {
-        PhoneFeedback.keyLongPress()
-        model.clear()
-    }
-
-    private func handleCall() {
-        guard let url = model.dialURL else { return }
-        PhoneFeedback.call()
-        openURL(url)
-    }
 }

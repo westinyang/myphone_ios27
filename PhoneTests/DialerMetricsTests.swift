@@ -7,10 +7,10 @@ final class DialerMetricsTests: XCTestCase {
         XCTAssertEqual(DialerMetrics.keypadHeight(keyDiameter: 88), 412)
         XCTAssertEqual(
             DialerMetrics.fixedDialerContentHeight(keyDiameter: 88),
-            526.98,
+            526.68,
             accuracy: 0.001
         )
-        XCTAssertEqual(DialerMetrics.referenceTopGap, 205.7)
+        XCTAssertEqual(DialerMetrics.referenceTopGap, 206.0)
     }
 
     func testKeyGeometryAndLayoutFitSupportedWidths() {
@@ -30,7 +30,7 @@ final class DialerMetricsTests: XCTestCase {
             + DialerMetrics.keypadToCallGap
             + DialerMetrics.callDiameter / 2
 
-        XCTAssertEqual(keypadTop, 267.7, accuracy: 0.001)
+        XCTAssertEqual(keypadTop, 268.0, accuracy: 0.001)
         XCTAssertEqual(callCenter, 750.015, accuracy: 0.001)
         XCTAssertEqual(956 - DialerMetrics.tabBarBottomMargin - DialerMetrics.tabBarHeight, 873)
         XCTAssertEqual(

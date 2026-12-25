@@ -27,18 +27,18 @@ final class PhoneModelTests: XCTestCase {
         }
         model.append("#")
         XCTAssertEqual(model.activeSheet?.id, "identifiers")
-        XCTAssertEqual(model.inputText, "*#06#")
+        XCTAssertEqual(model.inputText, "")
         XCTAssertNil(model.dialURL)
 
         model.activeSheet = nil
         XCTAssertNil(model.activeSheet)
-        XCTAssertEqual(model.inputText, "*#06#")
+        XCTAssertEqual(model.inputText, "")
 
-        model.deleteOne()
-        XCTAssertEqual(model.inputText, "*#06")
-        XCTAssertNil(model.activeSheet)
-        model.append("#")
+        for character in "*#06#" {
+            model.append(String(character))
+        }
         XCTAssertEqual(model.activeSheet?.id, "identifiers")
+        XCTAssertEqual(model.inputText, "")
     }
 
     @MainActor
@@ -48,6 +48,7 @@ final class PhoneModelTests: XCTestCase {
             model.append(String(character))
         }
         XCTAssertEqual(model.activeSheet?.id, "editor")
+        XCTAssertEqual(model.inputText, "")
 
         let changed = Identifiers(
             serialNumber: "DEMO-SN-CHANGED",

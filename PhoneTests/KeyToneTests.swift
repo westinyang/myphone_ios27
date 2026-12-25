@@ -13,6 +13,14 @@ final class KeyToneTests: XCTestCase {
             let player = try AVAudioPlayer(data: data)
             XCTAssertEqual(player.duration, 0.11, accuracy: 0.005)
             XCTAssertEqual(player.numberOfChannels, 1)
+
+            let bytes = Array(data.dropFirst(44))
+            var peak: Int16 = 0
+            for offset in stride(from: 0, to: bytes.count - 1, by: 2) {
+                let bits = UInt16(bytes[offset]) | (UInt16(bytes[offset + 1]) << 8)
+                peak = max(peak, Int16(bitPattern: bits))
+            }
+            XCTAssertGreaterThan(Int(peak), 29_000, "Tone should use near-full-scale output")
         }
     }
 }

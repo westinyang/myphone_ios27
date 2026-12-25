@@ -14,7 +14,7 @@ enum PhoneTheme {
         green: 130.0 / 255.0,
         blue: 248.0 / 255.0
     )
-    static let selectedTabFill = Color.primary.opacity(0.085)
+    static let selectedTabFill = Color.primary.opacity(0.07)
     static let controlRim = Color.primary.opacity(0.10)
     static let fieldSurface = Color(uiColor: .secondarySystemBackground)
     static let destructive = Color(uiColor: .systemRed)

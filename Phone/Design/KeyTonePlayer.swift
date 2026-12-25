@@ -45,6 +45,7 @@ final class KeyTonePlayer {
         else {
             return nil
         }
+        player.volume = 1
         player.prepareToPlay()
         return player
     }
@@ -54,7 +55,9 @@ final class KeyTonePlayer {
         let duration = 0.11
         let frameCount = Int(sampleRate * duration)
         let frequencies = Self.frequencies(for: key)
-        let amplitude = 0.33
+        // The reference key tone is close to full digital scale. The previous
+        // 0.33 amplitude was about 8 dB quieter at the same system volume.
+        let amplitude = 0.9
 
         var samples = [Int16]()
         samples.reserveCapacity(frameCount)

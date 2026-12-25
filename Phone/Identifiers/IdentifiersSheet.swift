@@ -6,40 +6,58 @@ struct IdentifiersSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    closeButton
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("共享设备标识符")
-                        .font(PhoneTypography.sheetTitle)
-                        .foregroundStyle(Color.primary)
-                    Text("你可以通过扫描条形码共享 IMEI。")
-                        .font(PhoneTypography.sheetSubtitle)
-                        .foregroundStyle(Color.secondary)
-                }
-                .padding(.horizontal, 38)
-                .padding(.top, 36.5)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("identifiers-heading")
-
-                identifierBlock(label: "IMEI", value: identifiers.imei1)
-                    .padding(.top, 36)
-
-                identifierBlock(label: "IMEI2", value: identifiers.imei2)
-                    .padding(.top, 34)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                closeButton
+                Spacer()
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("共享设备标识符")
+                    .font(PhoneTypography.sheetTitle)
+                    .foregroundStyle(Color.primary)
+                Text("你可以通过扫描条形码共享 IMEI。")
+                    .font(PhoneTypography.sheetSubtitle)
+                    .foregroundStyle(Color.secondary)
+            }
+            .padding(.horizontal, 38)
+            .padding(.top, 36.5)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("identifiers-heading")
+
+            identifierBlock(label: "IMEI", value: identifiers.imei1)
+                .padding(.top, 36)
+
+            identifierBlock(label: "IMEI2", value: identifiers.imei2)
+                .padding(.top, 34)
+
+            Spacer(minLength: 0)
         }
-        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .gesture(dismissalSwipe)
+        .defersSystemGestures(on: .bottom)
         .background(PhoneTheme.sheetSurface.ignoresSafeArea())
         .accessibilityIdentifier("identifiers-sheet")
         .phoneSheetStyle()
+    }
+
+    /// A vertical swipe anywhere on the card dismisses it. Deferring the
+    /// system's bottom-edge gesture lets an upward home-bar swipe close this
+    /// sheet instead of leaving the app for the Home Screen.
+    private var dismissalSwipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                let vertical = value.translation.height
+                guard abs(vertical) >= 60,
+                      abs(vertical) > abs(value.translation.width)
+                else {
+                    return
+                }
+                dismiss()
+            }
     }
 
     private var closeButton: some View {
@@ -51,7 +69,7 @@ struct IdentifiersSheet: View {
                 .foregroundStyle(Color.primary)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
-                .glassEffect(.regular, in: Circle())
+                .glassEffect(.regular.interactive(), in: Circle())
         }
         .buttonStyle(PressScaleButtonStyle())
         .accessibilityIdentifier("identifiers-close")

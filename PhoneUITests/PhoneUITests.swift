@@ -90,9 +90,31 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(app.buttons["contact-button"].waitForExistence(timeout: 2))
         attachScreenshot(app, named: "input")
 
+        tapKeys(app, "0000")
+        XCTAssertEqual(number.label, "*#0000")
+        attachScreenshot(app, named: "input-target")
+
+        app.buttons["call-button"].tap()
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+        XCTAssertEqual(number.label, "*#0000")
+
         app.buttons["delete-button"].tap()
-        XCTAssertEqual(element(app, "dialer-number").label, "*")
+        XCTAssertEqual(element(app, "dialer-number").label, "*#000")
         app.buttons["delete-button"].tap()
+        XCTAssertEqual(element(app, "dialer-number").label, "*#00")
+
+        tapKeys(app, "12345678")
+        let beforeRepeating = number.label
+        app.buttons["delete-button"].press(forDuration: 0.8)
+        let afterRepeating = number.exists ? number.label : ""
+        XCTAssertGreaterThan(afterRepeating.count, 0, "Long press must not clear everything")
+        XCTAssertLessThanOrEqual(
+            afterRepeating.count,
+            beforeRepeating.count - 3,
+            "Long press should keep deleting rapidly"
+        )
+
+        app.buttons["delete-button"].press(forDuration: 2.0)
         XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 2))
 
         let zero = app.buttons["key-0"]
@@ -100,7 +122,7 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(element(app, "dialer-number").waitForExistence(timeout: 2))
         XCTAssertEqual(element(app, "dialer-number").label, "+")
 
-        app.buttons["delete-button"].press(forDuration: 0.7)
+        app.buttons["delete-button"].press(forDuration: 1.0)
         XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 2))
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -123,14 +145,30 @@ final class PhoneUITests: XCTestCase {
 
         app.buttons["identifiers-close"].tap()
         XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
-        XCTAssertEqual(element(app, "dialer-number").label, "*#06#")
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["delete-button"].exists)
         XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 0.8))
 
-        app.buttons["delete-button"].tap()
-        tapKeys(app, "#")
-        XCTAssertTrue(app.buttons["identifiers-close"].waitForExistence(timeout: 5))
+        openIdentifiersSheet(app)
         app.buttons["identifiers-close"].tap()
         XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testIdentifiersSheetDismissesOnUpwardSwipe() throws {
+        let app = launch()
+        openIdentifiersSheet(app)
+
+        // Start on the bottom home-indicator edge. This should dismiss the
+        // sheet rather than taking the Home gesture to the Home Screen.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.985))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: end)
+
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 1))
+        XCTAssertTrue(app.buttons["call-button"].isHittable)
     }
 
     @MainActor

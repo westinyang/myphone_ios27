@@ -19,7 +19,7 @@ struct DialKeyButton: View {
             DialKeyFace(key: key)
                 .frame(width: diameter, height: diameter)
                 .contentShape(Circle())
-                .glassEffect(.regular, in: Circle())
+                .glassEffect(.regular.interactive(), in: Circle())
         }
         .buttonStyle(PressScaleButtonStyle())
         .simultaneousGesture(
@@ -46,24 +46,45 @@ private struct DialKeyFace: View {
                 // SF Symbols asterisk. The glyph's ink is centered on the key.
                 Text("\u{2217}")
                     .font(PhoneTypography.keyNumber)
-                    .offset(y: -2.3)
+                    .offset(y: -2.51)
             case .hash:
                 NumberSignGlyph(fontSize: 40, variant: .key)
-                    .offset(y: 0.5)
+                    .offset(y: 0.167)
             default:
                 Text(key.rawValue)
                     .font(PhoneTypography.keyNumber)
-                    .offset(y: -7.5)
+                    .offset(y: -8.1)
             }
 
             if let caption = key.caption {
-                Text(caption)
-                    .font(PhoneTypography.keyCaption)
-                    .kerning(PhoneTypography.keyCaptionTracking)
-                    .offset(y: 16)
+                if key == .zero {
+                    Text(caption)
+                        .font(.system(size: 16, weight: .bold))
+                        .offset(y: 16)
+                } else {
+                    CaptionLine(text: caption)
+                        .offset(y: 16)
+                }
             }
         }
         .foregroundStyle(Color.primary)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Explicit inter-character spacing keeps the group centered on the digit.
+/// `Text.kerning` also appends trailing space after the last character,
+/// which shifted ABC / DEF / TUV etc. about 1.5 pt to the left.
+private struct CaptionLine: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: PhoneTypography.keyCaptionTracking) {
+            ForEach(Array(text.enumerated()), id: \.offset) { _, character in
+                Text(String(character))
+                    .font(PhoneTypography.keyCaption)
+            }
+        }
         .accessibilityHidden(true)
     }
 }
