@@ -36,8 +36,12 @@ struct IdentifiersSheet: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Extend the drag hit region under the Home indicator. Without this,
+        // a swipe that starts in the bottom safe-area strip never reaches the
+        // sheet's gesture and the deferred system gesture has nothing to wait on.
+        .ignoresSafeArea(.container, edges: .bottom)
         .contentShape(Rectangle())
-        .gesture(dismissalSwipe)
+        .highPriorityGesture(dismissalSwipe)
         .defersSystemGestures(on: .bottom)
         .background(PhoneTheme.sheetSurface.ignoresSafeArea())
         .phoneSheetStyle()
