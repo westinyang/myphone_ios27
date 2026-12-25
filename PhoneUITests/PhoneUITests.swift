@@ -105,7 +105,7 @@ final class PhoneUITests: XCTestCase {
 
         tapKeys(app, "12345678")
         let beforeRepeating = number.label
-        app.buttons["delete-button"].press(forDuration: 0.8)
+        app.buttons["delete-button"].press(forDuration: 0.4)
         let afterRepeating = number.exists ? number.label : ""
         XCTAssertGreaterThan(afterRepeating.count, 0, "Long press must not clear everything")
         XCTAssertLessThanOrEqual(
@@ -114,7 +114,7 @@ final class PhoneUITests: XCTestCase {
             "Long press should keep deleting rapidly"
         )
 
-        app.buttons["delete-button"].press(forDuration: 2.0)
+        app.buttons["delete-button"].press(forDuration: 1.0)
         XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 2))
 
         let zero = app.buttons["key-0"]
@@ -176,12 +176,18 @@ final class PhoneUITests: XCTestCase {
         let app = launch()
         openEditor(app)
 
-        let serial = element(app, "identifier-sn")
-        let original = serial.value as? String
-        XCTAssertEqual(original, "DEMO-SN-00000001")
+        let imei1 = element(app, "identifier-imei1")
+        let original = imei1.value as? String
+        XCTAssertEqual(original, "000000000000001")
+        XCTAssertFalse(element(app, "identifier-sn").exists)
+        XCTAssertFalse(
+            app.staticTexts.containing(
+                NSPredicate(format: "label CONTAINS %@", "这些值只保存在")
+            ).firstMatch.exists
+        )
 
-        serial.tap()
-        serial.typeText("X")
+        imei1.tap()
+        imei1.typeText("9")
         if app.buttons["keyboard-done"].exists {
             app.buttons["keyboard-done"].tap()
         }
@@ -190,7 +196,7 @@ final class PhoneUITests: XCTestCase {
 
         clearDialer(app)
         openEditor(app)
-        XCTAssertEqual(element(app, "identifier-sn").value as? String, original)
+        XCTAssertEqual(element(app, "identifier-imei1").value as? String, original)
     }
 
     @MainActor
@@ -198,12 +204,11 @@ final class PhoneUITests: XCTestCase {
         let app = launch()
         openEditor(app)
 
-        let serial = element(app, "identifier-sn")
         let imei1 = element(app, "identifier-imei1")
         let imei2 = element(app, "identifier-imei2")
         let save = app.buttons["identifiers-save"]
 
-        XCTAssertEqual(serial.value as? String, "DEMO-SN-00000001")
+        XCTAssertFalse(element(app, "identifier-sn").exists)
         XCTAssertEqual(imei1.value as? String, "000000000000001")
         XCTAssertEqual(imei2.value as? String, "000000000000002")
         XCTAssertTrue(save.isEnabled)
@@ -218,12 +223,6 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
 
         let keyboardDone = app.buttons["keyboard-done"]
-        if keyboardDone.exists {
-            keyboardDone.tap()
-        }
-
-        serial.tap()
-        serial.typeText("X")
         if keyboardDone.exists {
             keyboardDone.tap()
         }
@@ -254,10 +253,9 @@ final class PhoneUITests: XCTestCase {
 
         clearDialer(app)
         openEditor(app)
-        XCTAssertEqual(
-            element(app, "identifier-sn").value as? String,
-            "DEMO-SN-00000001X"
-        )
+        XCTAssertEqual(element(app, "identifier-imei1").value as? String, "000000000000001")
+        XCTAssertEqual(element(app, "identifier-imei2").value as? String, "000000000000009")
+        XCTAssertFalse(element(app, "identifier-sn").exists)
 
         app.terminate()
         app.launchArguments = []

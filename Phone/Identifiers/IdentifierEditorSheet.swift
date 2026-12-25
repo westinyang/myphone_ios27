@@ -27,11 +27,6 @@ struct IdentifierEditorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("这些值只保存在此 App 中，用于生成演示条码，不代表真实设备标识符。")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
                     fieldsPanel
 
                     if let saveFailure {
@@ -84,10 +79,10 @@ struct IdentifierEditorSheet: View {
 
     private var fieldsPanel: some View {
         VStack(spacing: 0) {
-            ForEach(Array(IdentifierField.allCases.enumerated()), id: \.element) { index, field in
+            ForEach(Array(IdentifierField.editableCases.enumerated()), id: \.element) { index, field in
                 fieldRow(field)
 
-                if index < IdentifierField.allCases.count - 1 {
+                if index < IdentifierField.editableCases.count - 1 {
                     Divider()
                         .padding(.leading, 16)
                 }

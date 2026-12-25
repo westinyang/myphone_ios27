@@ -27,8 +27,6 @@ struct CallControls: View {
     private var callButton: some View {
         Button(action: onCall) {
             ZStack {
-                Circle()
-                    .fill(PhoneTheme.callGreen)
                 Image(systemName: "phone.fill")
                     .resizable()
                     .scaledToFit()
@@ -37,8 +35,12 @@ struct CallControls: View {
             }
             .frame(width: DialerMetrics.callDiameter, height: DialerMetrics.callDiameter)
             .contentShape(Circle())
+            .glassEffect(
+                .regular.tint(PhoneTheme.callGreen).interactive(),
+                in: Circle()
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityIdentifier("call-button")
         .accessibilityLabel("呼叫")
         .accessibilityHint("此演示不执行呼叫")
@@ -114,12 +116,12 @@ private struct DeleteKeyButton: View {
         guard repeatTask == nil else { return }
         repeated = false
         repeatTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(380))
+            try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
             repeated = true
             while !Task.isCancelled {
                 onDelete()
-                try? await Task.sleep(for: .milliseconds(70))
+                try? await Task.sleep(for: .milliseconds(45))
             }
         }
     }

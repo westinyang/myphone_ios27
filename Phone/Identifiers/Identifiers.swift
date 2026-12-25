@@ -43,6 +43,10 @@ enum IdentifierField: String, CaseIterable, Hashable, Sendable {
     case imei1
     case imei2
 
+    /// Serial numbers are an Android concept; only the two IMEI fields are
+    /// user-editable in this iOS recreation.
+    static let editableCases: [IdentifierField] = [.imei1, .imei2]
+
     var title: String {
         switch self {
         case .serialNumber:
