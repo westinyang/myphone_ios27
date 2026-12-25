@@ -48,9 +48,9 @@ struct CallControls: View {
         Button(action: {}) {
             Image(systemName: "person.crop.circle.badge.plus")
                 .resizable()
-                .frame(width: 28.55, height: 23.76)
+                .frame(width: 27.5, height: 23.76)
                 .foregroundStyle(Color.primary)
-                .offset(x: -0.9, y: 0.9)
+                .offset(x: -0.74, y: 0.9)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -78,14 +78,25 @@ private struct DeleteKeyButton: View {
                 onDelete()
             }
         } label: {
-            Image(systemName: "delete.left.fill")
-                .resizable()
-                .frame(width: 38.9, height: 24)
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(Color.primary, Color.primary.opacity(0.102))
-                .offset(y: 0.6)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            ZStack {
+                // The reference tag is wider than this runtime's symbol while
+                // its × stays at the original scale, so render the two layers
+                // separately: stretched tag underneath, original × on top.
+                Image(systemName: "delete.left.fill")
+                    .resizable()
+                    .frame(width: 33, height: 24)
+                    .foregroundStyle(Color.primary.opacity(0.102))
+                    .offset(x: -0.17, y: 0.65)
+                Image(systemName: "delete.left.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 33, height: 24)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.primary, Color.clear)
+                    .offset(x: 1.33, y: 0.5)
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .simultaneousGesture(

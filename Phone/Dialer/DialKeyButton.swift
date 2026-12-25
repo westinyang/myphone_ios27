@@ -59,8 +59,8 @@ private struct DialKeyFace: View {
             if let caption = key.caption {
                 if key == .zero {
                     Text(caption)
-                        .font(.system(size: 16, weight: .bold))
-                        .offset(y: 16)
+                        .font(.system(size: 16.6, weight: .bold))
+                        .offset(y: 14.5)
                 } else {
                     CaptionLine(text: caption)
                         .offset(y: 16)

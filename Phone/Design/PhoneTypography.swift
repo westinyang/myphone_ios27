@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum PhoneTypography {
-    static let dialedNumberTracking: CGFloat = 0.39
+    static let dialedNumberTracking: CGFloat = -0.05
     static let keyNumber = Font.system(size: 40.7, weight: .regular)
     static let keyCaption = Font.system(size: 12, weight: .bold)
     static let keyCaptionTracking: CGFloat = 3.0

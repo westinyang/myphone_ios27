@@ -40,7 +40,6 @@ struct IdentifiersSheet: View {
         .gesture(dismissalSwipe)
         .defersSystemGestures(on: .bottom)
         .background(PhoneTheme.sheetSurface.ignoresSafeArea())
-        .accessibilityIdentifier("identifiers-sheet")
         .phoneSheetStyle()
     }
 

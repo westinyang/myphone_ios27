@@ -12,7 +12,7 @@ struct NumberSignGlyph: View {
         var inkWidthRatio: CGFloat {
             switch self {
             case .key: 21.33 / 40.0
-            case .title: 19.0 / 36.0
+            case .title: 19.33 / 36.0
             }
         }
 
