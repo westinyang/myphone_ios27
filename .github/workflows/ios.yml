@@ -43,6 +43,7 @@ jobs:
           fi
           unzip -q "$archive" -d "$RUNNER_TEMP/xcodegen"
           bin="$RUNNER_TEMP/xcodegen/xcodegen.artifactbundle/xcodegen-2.49.1-macosx/bin"
+          chmod +x "$bin/xcodegen"
           echo "$bin" >> "$GITHUB_PATH"
           "$bin/xcodegen" --version
 
