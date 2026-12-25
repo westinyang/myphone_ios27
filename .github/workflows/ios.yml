@@ -38,19 +38,76 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
+      - name: Choose iPhone simulators
+        id: sims
+        run: python3 scripts/select_simulators.py --roles reference,small,large >> "$GITHUB_OUTPUT"
+
+      - name: Run unit and UI tests on reference simulator
+        env:
+          REFERENCE_UDID: ${{ steps.sims.outputs.reference }}
+        run: |
+          set -o pipefail
+          mkdir -p build/results
+          xcodebuild test \
+            -project Phone.xcodeproj \
+            -scheme Phone \
+            -destination "platform=iOS Simulator,id=${REFERENCE_UDID}" \
+            -derivedDataPath build/DerivedData \
+            -parallel-testing-enabled NO \
+            -resultBundlePath build/results/reference.xcresult \
+            2>&1 | tee build/test.log
+
+      - name: Run layout smoke tests on alternate iPhone sizes
+        env:
+          REFERENCE_UDID: ${{ steps.sims.outputs.reference }}
+          SMALL_UDID: ${{ steps.sims.outputs.small }}
+          LARGE_UDID: ${{ steps.sims.outputs.large }}
+        run: |
+          args=()
+          if [[ -n "$SMALL_UDID" && "$SMALL_UDID" != "$REFERENCE_UDID" ]]; then
+            args+=("small=${SMALL_UDID}")
+          fi
+          if [[ -n "$LARGE_UDID" && "$LARGE_UDID" != "$REFERENCE_UDID" && "$LARGE_UDID" != "$SMALL_UDID" ]]; then
+            args+=("large=${LARGE_UDID}")
+          fi
+          bash scripts/run-layout-tests.sh "${args[@]}"
+
       - name: Build unsigned IPA
         id: package
         run: bash scripts/package-unsigned-ipa.sh
 
-      - name: Upload unsigned IPA
+      - name: Export screenshot attachments
+        if: always()
+        run: bash scripts/export-screenshots.sh
+
+      - name: Put failure logs on the run summary
+        if: failure()
+        run: |
+          {
+            echo "### Failure log tail"
+            echo '```'
+            for log in build/test.log build/layout-small.log build/layout-large.log build/archive.log; do
+              if [[ -f "$log" ]]; then
+                echo "--- $log"
+                tail -n 90 "$log"
+              fi
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA and test artifacts
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.package.outputs.name }}
+          name: phone-${{ github.run_number }}-${{ github.sha }}
           path: |
             artifacts/*.ipa
             artifacts/*.sha256
             artifacts/build-info.txt
+            build/test.log
+            build/layout-*.log
             build/archive.log
+            build/results/*.xcresult
+            build/screenshots/**
           if-no-files-found: error
           retention-days: 30
-

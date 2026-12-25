@@ -1,0 +1,260 @@
+import XCTest
+
+final class PhoneUITests: XCTestCase {
+    @MainActor
+    private func launch(reset: Bool = true) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = reset ? ["--reset-identifiers"] : []
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func tapKeys(_ app: XCUIApplication, _ keys: String) {
+        for character in keys {
+            let identifier: String
+            switch character {
+            case "*": identifier = "key-star"
+            case "#": identifier = "key-hash"
+            default: identifier = "key-\(character)"
+            }
+
+            let key = app.buttons[identifier]
+            XCTAssertTrue(key.waitForExistence(timeout: 3), "Missing \(identifier)")
+            key.tap()
+        }
+    }
+
+    @MainActor
+    private func attachScreenshot(_ app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func clearDialer(_ app: XCUIApplication) {
+        let delete = app.buttons["delete-button"]
+        if delete.exists {
+            delete.press(forDuration: 0.7)
+        }
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 1.5))
+    }
+
+    @MainActor
+    private func openIdentifiersSheet(_ app: XCUIApplication) {
+        tapKeys(app, "*#06#")
+        XCTAssertTrue(app.buttons["identifiers-close"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func openEditor(_ app: XCUIApplication) {
+        tapKeys(app, "*#0000#")
+        XCTAssertTrue(app.buttons["identifiers-save"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDialerEntryDeleteAndLongPress() throws {
+        let app = launch()
+        let screen = app.windows.firstMatch.frame
+
+        for identifier in [
+            "key-1", "key-2", "key-3", "key-4", "key-5", "key-6",
+            "key-7", "key-8", "key-9", "key-star", "key-0", "key-hash",
+        ] {
+            let key = app.buttons[identifier]
+            XCTAssertTrue(key.waitForExistence(timeout: 3), "Missing \(identifier)")
+            XCTAssertTrue(key.isHittable, "\(identifier) is not hittable")
+            XCTAssertTrue(screen.contains(key.frame), "\(identifier) is outside the screen")
+        }
+
+        XCTAssertTrue(app.buttons["call-button"].isHittable)
+        XCTAssertTrue(element(app, "tab-keypad").exists)
+        attachScreenshot(app, named: "idle")
+
+        tapKeys(app, "*#")
+        let number = element(app, "dialer-number")
+        XCTAssertTrue(number.waitForExistence(timeout: 2))
+        XCTAssertEqual(number.label, "*#")
+        XCTAssertTrue(app.buttons["delete-button"].isHittable)
+        attachScreenshot(app, named: "input")
+
+        app.buttons["delete-button"].tap()
+        XCTAssertEqual(element(app, "dialer-number").label, "*")
+        app.buttons["delete-button"].tap()
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 2))
+
+        let zero = app.buttons["key-0"]
+        zero.press(forDuration: 0.7)
+        XCTAssertTrue(element(app, "dialer-number").waitForExistence(timeout: 2))
+        XCTAssertEqual(element(app, "dialer-number").label, "+")
+
+        app.buttons["delete-button"].press(forDuration: 0.7)
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 2))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    @MainActor
+    func testIdentifiersSheetIsOneShotAndCanReopen() throws {
+        let app = launch()
+        openIdentifiersSheet(app)
+
+        XCTAssertTrue(element(app, "identifiers-heading").exists)
+        XCTAssertEqual(
+            element(app, "identifiers-imei-label").label,
+            "IMEI 000000000000001"
+        )
+        XCTAssertEqual(
+            element(app, "identifiers-imei2-label").label,
+            "IMEI2 000000000000002"
+        )
+        attachScreenshot(app, named: "identifiers")
+
+        app.buttons["identifiers-close"].tap()
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+        XCTAssertEqual(element(app, "dialer-number").label, "*#06#")
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 0.8))
+
+        app.buttons["delete-button"].tap()
+        tapKeys(app, "#")
+        XCTAssertTrue(app.buttons["identifiers-close"].waitForExistence(timeout: 5))
+        app.buttons["identifiers-close"].tap()
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testCancelDiscardsEditorChanges() throws {
+        let app = launch()
+        openEditor(app)
+
+        let serial = element(app, "identifier-sn")
+        let original = serial.value as? String
+        XCTAssertEqual(original, "DEMO-SN-00000001")
+
+        serial.tap()
+        serial.typeText("X")
+        if app.buttons["keyboard-done"].exists {
+            app.buttons["keyboard-done"].tap()
+        }
+        app.buttons["identifiers-cancel"].tap()
+        XCTAssertFalse(app.buttons["identifiers-save"].waitForExistence(timeout: 2))
+
+        clearDialer(app)
+        openEditor(app)
+        XCTAssertEqual(element(app, "identifier-sn").value as? String, original)
+    }
+
+    @MainActor
+    func testEditorValidatesSavesAndPersists() throws {
+        let app = launch()
+        openEditor(app)
+
+        let serial = element(app, "identifier-sn")
+        let imei1 = element(app, "identifier-imei1")
+        let imei2 = element(app, "identifier-imei2")
+        let save = app.buttons["identifiers-save"]
+
+        XCTAssertEqual(serial.value as? String, "DEMO-SN-00000001")
+        XCTAssertEqual(imei1.value as? String, "000000000000001")
+        XCTAssertEqual(imei2.value as? String, "000000000000002")
+        XCTAssertTrue(save.isEnabled)
+
+        imei1.tap()
+        imei1.typeText("9")
+        XCTAssertTrue(element(app, "error-imei1").waitForExistence(timeout: 2))
+        XCTAssertFalse(save.isEnabled)
+
+        imei1.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertFalse(element(app, "error-imei1").waitForExistence(timeout: 1))
+        XCTAssertTrue(save.isEnabled)
+
+        let keyboardDone = app.buttons["keyboard-done"]
+        if keyboardDone.exists {
+            keyboardDone.tap()
+        }
+
+        serial.tap()
+        serial.typeText("X")
+        if keyboardDone.exists {
+            keyboardDone.tap()
+        }
+
+        imei2.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+        imei2.typeText(XCUIKeyboardKey.delete.rawValue)
+        imei2.typeText("9")
+        if keyboardDone.exists {
+            keyboardDone.tap()
+        }
+
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertFalse(save.waitForExistence(timeout: 3))
+
+        clearDialer(app)
+        openIdentifiersSheet(app)
+        XCTAssertEqual(
+            element(app, "identifiers-imei-label").label,
+            "IMEI 000000000000001"
+        )
+        XCTAssertEqual(
+            element(app, "identifiers-imei2-label").label,
+            "IMEI2 000000000000009"
+        )
+        app.buttons["identifiers-close"].tap()
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+
+        clearDialer(app)
+        openEditor(app)
+        XCTAssertEqual(
+            element(app, "identifier-sn").value as? String,
+            "DEMO-SN-00000001X"
+        )
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        openIdentifiersSheet(app)
+        XCTAssertEqual(
+            element(app, "identifiers-imei2-label").label,
+            "IMEI2 000000000000009"
+        )
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    @MainActor
+    func testLayoutSmoke() throws {
+        let app = launch()
+        XCTAssertEqual(app.state, .runningForeground)
+
+        for identifier in [
+            "key-1", "key-2", "key-3", "key-4", "key-5", "key-6",
+            "key-7", "key-8", "key-9", "key-star", "key-0", "key-hash",
+        ] {
+            let key = app.buttons[identifier]
+            XCTAssertTrue(key.waitForExistence(timeout: 3), "Missing \(identifier)")
+            XCTAssertTrue(key.isHittable, "\(identifier) is not hittable")
+        }
+        XCTAssertTrue(app.buttons["call-button"].isHittable)
+        XCTAssertTrue(element(app, "tab-keypad").exists)
+        attachScreenshot(app, named: "layout-idle")
+
+        tapKeys(app, "*#")
+        XCTAssertTrue(element(app, "dialer-number").waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["delete-button"].isHittable)
+        attachScreenshot(app, named: "layout-input")
+
+        tapKeys(app, "06#")
+        XCTAssertTrue(app.buttons["identifiers-close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "identifiers-imei-label").exists)
+        attachScreenshot(app, named: "layout-identifiers")
+        app.buttons["identifiers-close"].tap()
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+    }
+}

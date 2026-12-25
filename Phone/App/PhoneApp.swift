@@ -1,12 +1,13 @@
 import SwiftUI
 
 @main
+@MainActor
 struct PhoneApp: App {
+    @StateObject private var model = PhoneModel()
+
     var body: some Scene {
         WindowGroup {
-            Text("电话")
-                .font(.system(size: 34, weight: .semibold))
+            RootView(model: model)
         }
     }
 }
-
