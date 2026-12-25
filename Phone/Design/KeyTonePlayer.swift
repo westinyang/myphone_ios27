@@ -5,28 +5,100 @@ import Foundation
 final class KeyTonePlayer {
     static let shared = KeyTonePlayer()
 
+    /// A quick tap still rings briefly; a held key tone stops after 1.2 s,
+    /// within the 1–1.5 s that the native keypad was observed to sustain.
+    static let minimumToneDuration: TimeInterval = 0.11
+    static let maximumToneDuration: TimeInterval = 1.2
+
     private var players: [DialKey: AVAudioPlayer] = [:]
+    private var activeKey: DialKey?
+    private var activePlayer: AVAudioPlayer?
+    private var pressStartedAt: Date?
+    private var releaseTask: Task<Void, Never>?
     private var didConfigureSession = false
 
     private init() {}
 
-    func play(_ key: DialKey) {
+    /// Build all twelve player buffers before the first touch. This keeps the
+    /// tone synchronous with input on the very first key press.
+    func prepare() {
+        configureSessionIfNeeded()
+        for key in DialKey.allCases {
+            _ = player(for: key)
+        }
+    }
+
+    /// Starts the DTMF tone at touch-down. The input model is updated by the
+    /// caller at the same moment.
+    func press(_ key: DialKey) {
         configureSessionIfNeeded()
         try? AVAudioSession.sharedInstance().setActive(true)
 
-        let player: AVAudioPlayer?
-        if let existing = players[key] {
-            player = existing
-        } else if let created = makePlayer(for: key) {
-            players[key] = created
-            player = created
-        } else {
-            player = nil
+        releaseTask?.cancel()
+        releaseTask = nil
+
+        if let activePlayer {
+            activePlayer.stop()
+            activePlayer.volume = 1
         }
 
-        guard let player else { return }
+        guard let player = player(for: key) else {
+            activeKey = nil
+            activePlayer = nil
+            pressStartedAt = nil
+            return
+        }
+
+        activeKey = key
+        activePlayer = player
+        pressStartedAt = Date()
         player.currentTime = 0
+        player.volume = 1
+        player.prepareToPlay()
         player.play()
+    }
+
+    /// Releases the current key. A minimum ring time keeps very fast taps
+    /// audible; an early release fades the remaining loop instead of clicking.
+    func release(_ key: DialKey) {
+        guard activeKey == key,
+              let player = activePlayer,
+              let pressStartedAt
+        else {
+            return
+        }
+
+        let elapsed = Date().timeIntervalSince(pressStartedAt)
+        let remaining = max(0, Self.minimumToneDuration - elapsed)
+        let playerID = ObjectIdentifier(player)
+        releaseTask?.cancel()
+        releaseTask = Task { @MainActor [weak self] in
+            if remaining > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            }
+            guard let self, !Task.isCancelled,
+                  let active = self.activePlayer,
+                  ObjectIdentifier(active) == playerID
+            else {
+                return
+            }
+
+            player.setVolume(0, fadeDuration: 0.015)
+            try? await Task.sleep(for: .milliseconds(20))
+            guard !Task.isCancelled,
+                  let active = self.activePlayer,
+                  ObjectIdentifier(active) == playerID
+            else {
+                return
+            }
+
+            player.stop()
+            player.volume = 1
+            self.activePlayer = nil
+            self.activeKey = nil
+            self.pressStartedAt = nil
+            self.releaseTask = nil
+        }
     }
 
     private func configureSessionIfNeeded() {
@@ -39,7 +111,10 @@ final class KeyTonePlayer {
         )
     }
 
-    private func makePlayer(for key: DialKey) -> AVAudioPlayer? {
+    private func player(for key: DialKey) -> AVAudioPlayer? {
+        if let existing = players[key] {
+            return existing
+        }
         guard let data = Self.makeToneData(for: key),
               let player = try? AVAudioPlayer(data: data)
         else {
@@ -47,28 +122,32 @@ final class KeyTonePlayer {
         }
         player.volume = 1
         player.prepareToPlay()
+        players[key] = player
         return player
     }
 
     static func makeToneData(for key: DialKey) -> Data? {
         let sampleRate = 44_100.0
-        let duration = 0.11
+        let duration = maximumToneDuration
         let frameCount = Int(sampleRate * duration)
         let frequencies = Self.frequencies(for: key)
-        // The reference key tone is close to full digital scale. The previous
-        // 0.33 amplitude was about 8 dB quieter at the same system volume.
-        let amplitude = 0.9
 
         var samples = [Int16]()
         samples.reserveCapacity(frameCount)
         for frame in 0..<frameCount {
             let time = Double(frame) / sampleRate
             let fadeIn = min(1.0, time / 0.004)
-            let fadeOut = min(1.0, (duration - time) / 0.012)
+            let fadeOut = min(1.0, (duration - time) / 0.03)
             let envelope = max(0, min(fadeIn, fadeOut))
             let wave = (sin(2 * .pi * frequencies.low * time)
                 + sin(2 * .pi * frequencies.high * time)) / 2
-            let value = max(-1, min(1, wave * amplitude * envelope))
+
+            // Full-scale output with mild soft limiting raises the RMS and
+            // perceived loudness while keeping the two DTMF frequencies
+            // intact. The previous 0.33 sine peak was roughly 8–11 dB quieter.
+            let drive = 2.0
+            let shaped = tanh(wave * drive) / tanh(drive)
+            let value = max(-1, min(1, shaped * envelope))
             samples.append(Int16(value * Double(Int16.max)))
         }
 

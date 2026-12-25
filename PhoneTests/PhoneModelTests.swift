@@ -70,4 +70,16 @@ final class PhoneModelTests: XCTestCase {
         XCTAssertEqual(model.dialURL?.absoluteString, "tel:123")
         XCTAssertTrue(model.canCall)
     }
+
+    @MainActor
+    func testLongPressZeroReplacesTheTrailingZeroWithPlus() {
+        let model = PhoneModel(store: store)
+        for character in "12" {
+            model.append(String(character))
+        }
+        model.append("0")
+        XCTAssertEqual(model.inputText, "120")
+        model.replaceTrailingZeroWithPlus()
+        XCTAssertEqual(model.inputText, "12+")
+    }
 }

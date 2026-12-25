@@ -58,6 +58,14 @@ final class PhoneModel: ObservableObject {
         }
     }
 
+    /// Long-pressing 0 first enters a 0 on touch-down. If the hold completes,
+    /// replace that just-entered 0 with + rather than leaving "0+".
+    func replaceTrailingZeroWithPlus() {
+        guard input.text.last == "0" else { return }
+        input.deleteOne()
+        input.appendPlus()
+    }
+
     func deleteOne() {
         input.deleteOne()
     }

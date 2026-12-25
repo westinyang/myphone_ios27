@@ -31,9 +31,15 @@ struct DialerView: View {
                 .frame(height: DialerMetrics.referenceTopGap)
 
             DialKeypad(
-                onTap: handleKey,
+                onPress: handleKeyPress,
+                onRelease: handleKeyRelease,
                 onLongPressZero: handleLongPressZero
             )
+            // A completing secret-code key can present the sheet while the
+            // finger is still down. Rebuild the pad for the new presentation
+            // state so its touch bookkeeping cannot remain stuck after the
+            // covered gesture is cancelled.
+            .id(model.activeSheet == nil)
             .frame(height: keypadHeight)
             .frame(maxWidth: .infinity)
 
@@ -53,20 +59,22 @@ struct DialerView: View {
         }
     }
 
-    private func handleKey(_ key: DialKey) {
+    private func handleKeyPress(_ key: DialKey) {
         PhoneFeedback.keyTap()
-        KeyTonePlayer.shared.play(key)
+        KeyTonePlayer.shared.press(key)
         model.append(key.rawValue)
+    }
+
+    private func handleKeyRelease(_ key: DialKey) {
+        KeyTonePlayer.shared.release(key)
     }
 
     private func handleLongPressZero() {
         PhoneFeedback.keyLongPress()
-        KeyTonePlayer.shared.play(.zero)
-        model.appendPlus()
+        model.replaceTrailingZeroWithPlus()
     }
 
     private func handleDelete() {
-        PhoneFeedback.keyTap()
         model.deleteOne()
     }
 

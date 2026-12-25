@@ -3,18 +3,24 @@ import SwiftUI
 struct DialKeyButton: View {
     let key: DialKey
     let diameter: CGFloat
-    let onTap: () -> Void
+    let onPress: () -> Void
+    let onRelease: () -> Void
     let onLongPress: (() -> Void)?
 
-    @State private var longPressHandled = false
+    @State private var isTouching = false
+    @State private var pressHandled = false
+    @State private var longPressFired = false
+    @State private var longPressTask: Task<Void, Never>?
+    @State private var resetTask: Task<Void, Never>?
 
     var body: some View {
         Button {
-            if longPressHandled {
-                longPressHandled = false
-                return
+            // VoiceOver and hardware activations don't go through the drag
+            // gesture. Pointer input is handled below at touch-down.
+            if !pressHandled {
+                onPress()
+                onRelease()
             }
-            onTap()
         } label: {
             DialKeyFace(key: key)
                 .frame(width: diameter, height: diameter)
@@ -23,15 +29,62 @@ struct DialKeyButton: View {
         }
         .buttonStyle(PressScaleButtonStyle())
         .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.45)
-                .onEnded { _ in
-                    guard let onLongPress else { return }
-                    longPressHandled = true
-                    onLongPress()
-                }
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in beginPress() }
+                .onEnded { _ in endPress() }
         )
+        .onDisappear { cancelPress() }
         .accessibilityIdentifier(key.accessibilityIdentifier)
         .accessibilityLabel(key.accessibilityLabel)
+    }
+
+    private func beginPress() {
+        guard !isTouching else { return }
+        isTouching = true
+        resetTask?.cancel()
+        resetTask = nil
+        pressHandled = true
+        longPressFired = false
+        onPress()
+
+        guard onLongPress != nil else { return }
+        longPressTask?.cancel()
+        longPressTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, !longPressFired else { return }
+            longPressFired = true
+            onLongPress?()
+        }
+    }
+
+    private func endPress() {
+        guard isTouching else { return }
+        isTouching = false
+        longPressTask?.cancel()
+        longPressTask = nil
+        onRelease()
+
+        // Let the Button action (which may run just after this callback) see
+        // that the touch was already handled, then clear it for the next tap.
+        resetTask?.cancel()
+        resetTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(20))
+            guard !Task.isCancelled else { return }
+            pressHandled = false
+            resetTask = nil
+        }
+    }
+
+    private func cancelPress() {
+        longPressTask?.cancel()
+        longPressTask = nil
+        resetTask?.cancel()
+        resetTask = nil
+        if isTouching {
+            isTouching = false
+            onRelease()
+        }
+        pressHandled = false
     }
 }
 
@@ -90,7 +143,8 @@ private struct CaptionLine: View {
 }
 
 struct DialKeypad: View {
-    let onTap: (DialKey) -> Void
+    let onPress: (DialKey) -> Void
+    let onRelease: (DialKey) -> Void
     let onLongPressZero: () -> Void
 
     var body: some View {
@@ -104,7 +158,8 @@ struct DialKeypad: View {
                             DialKeyButton(
                                 key: key,
                                 diameter: diameter,
-                                onTap: { onTap(key) },
+                                onPress: { onPress(key) },
+                                onRelease: { onRelease(key) },
                                 onLongPress: key == .zero ? onLongPressZero : nil
                             )
                         }

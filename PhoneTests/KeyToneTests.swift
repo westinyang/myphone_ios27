@@ -11,7 +11,7 @@ final class KeyToneTests: XCTestCase {
             XCTAssertEqual(String(decoding: data.dropFirst(8).prefix(4), as: UTF8.self), "WAVE")
 
             let player = try AVAudioPlayer(data: data)
-            XCTAssertEqual(player.duration, 0.11, accuracy: 0.005)
+            XCTAssertEqual(player.duration, KeyTonePlayer.maximumToneDuration, accuracy: 0.005)
             XCTAssertEqual(player.numberOfChannels, 1)
 
             let bytes = Array(data.dropFirst(44))
@@ -20,7 +20,10 @@ final class KeyToneTests: XCTestCase {
                 let bits = UInt16(bytes[offset]) | (UInt16(bytes[offset + 1]) << 8)
                 peak = max(peak, Int16(bitPattern: bits))
             }
-            XCTAssertGreaterThan(Int(peak), 29_000, "Tone should use near-full-scale output")
+            XCTAssertGreaterThan(Int(peak), 32_000, "Tone should use full-scale output")
         }
+
+        XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
+        XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.2)
     }
 }

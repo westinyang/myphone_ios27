@@ -21,5 +21,8 @@ struct RootView: View {
         .defersSystemGestures(
             on: model.activeSheet == nil ? Edge.Set() : .bottom
         )
+        .task { @MainActor in
+            KeyTonePlayer.shared.prepare()
+        }
     }
 }
