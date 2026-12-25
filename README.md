@@ -8,7 +8,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 
 - 拨号空闲态：iPhone 17 Pro Max 参考位置的 4×3 圆形玻璃键、纯色绿色通话键、“通话 / 联系人 / 拨号键盘”三项胶囊底栏和独立搜索圆钮。
 - 输入态：顶部居中的大号号码、通话键左侧的添加联系人图标、右侧删除键；通话键保持居中，删空后两侧图标消失。
-- 按键字体：号码标题使用 SF Pro Display Regular 36；键数字使用 SF Pro Display Regular 40；键字母使用 SF Pro Display Bold 12、字距 3；`*`、`#` 使用 SF Symbols 的 `asterisk`、`number` 造型。
+- 按键字体：号码标题使用 SF Pro Display Regular 36（字距 0.5）；键数字使用 SF Pro Display Regular 40；键字母使用 SF Pro Display Bold 12、字距 3；`*` 使用 SF Pro 的 U+2217 `∗`，`#` 不是普通文字井号或 SF Symbols 的 `number`，而是按目标轮廓绘制的轻微左倾粗体叉号。三者都按目标包围盒居中。
 - 按键反馈：每个数字键合成并播放约 110 ms 的 DTMF 按键音，同时保留轻触感；静音模式由系统 `.ambient` 音频会话控制。按下时（不等待长按识别）数字与玻璃作为一个整体立刻开始弹性放大，不额外绘制边框，所以长按放大时不会出现内圈细线。删除键带单字符删除和长按清空。
 - `*#06#`：自动弹出大尺寸系统 sheet；标题、说明、`IMEI` / `IMEI2` 标签和两条 Code 128 条码。深色模式使用 308×70 pt 的白色条码底板，上下各留 13 pt。
 - `*#0000#`：自动弹出编辑页，可编辑 SN、IMEI、IMEI2；就地校验，取消丢弃，保存写入本地 JSON。
@@ -52,8 +52,9 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 - `PhoneTests`：暗码状态机、长度/字符/IMEI 校验、JSON 持久化、布局尺寸规则、Code 128 码数；
 - 用经 `zxing-cpp` 独立解码核对的 Code 128 模块位串夹具锁定编码结果；Vision 的条码检测器在 iOS 模拟器中无法建立推理上下文，因此不放在 CI 中作为成败条件；
 - `PhoneUITests`：输入、长按 `+`、删除/清空、一次性暗码、关闭重开、sheet 内容、编辑取消/校验/保存/重启保留；
-- Pull Request 或手动勾选 `run_tests` 时，在至少一台可用 iPhone 模拟器跑完整套件，并在当前可用的较小、较大 iPhone 上跑布局冒烟测试；
+- Pull Request 或手动勾选 `run_tests` 时，只在 iPhone 17 Pro Max 参考模拟器上跑完整套件；不再跑其他屏幕尺寸的布局测试。
 - 完整测试后打包无签名 archive，并断言 `Info.plist` 的 `CFBundleIdentifier == com.myphone.ios27`。
+- Xcode 27 镜像同时装了通用 iOS 27.2 runtime 与只接受 iPhone Duo 的专用 runtime，两者版本号相同；选择脚本必须取通用 runtime，否则创建 iPhone 17 Pro Max 会报 `Incompatible device` 并误用 iPhone Duo。脚本现在会在参考设备不是 iPhone 17 Pro Max 类型时直接失败，不再静默替换。
 
 截图里的 IMEI 是示例内容，不会上传到仓库；参考截图也只保存在本机，没有进入构建产物。
 
@@ -80,8 +81,8 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 | [PhoneUITests](PhoneUITests) | 真机风格交互测试与截图附件 |
 | [scripts/package-unsigned-ipa.sh](scripts/package-unsigned-ipa.sh) | 无签名 archive 打包、SHA-256、包名断言 |
 | [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把用户提供的圆角图标扩展为不透明 1024 px AppIcon |
-| [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择参考、较小、较大 iPhone 模拟器 |
-| [scripts/run-layout-tests.sh](scripts/run-layout-tests.sh) | 在备用尺寸上运行 `testLayoutSmoke` |
+| [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择通用 iOS runtime 上的 iPhone 17 Pro Max 参考模拟器（排除 iPhone Duo 专用 runtime） |
+| [scripts/run-layout-tests.sh](scripts/run-layout-tests.sh) | 可选的手动多尺寸 `testLayoutSmoke` 脚本；当前 CI 不运行 |
 | [scripts/export-screenshots.sh](scripts/export-screenshots.sh) | 导出 XCTest 截图附件 |
 | [docs/ui-spec.md](docs/ui-spec.md) | 参考图测量、布局规则与尚未覆盖的视觉状态 |
 

@@ -31,16 +31,6 @@ enum DialKey: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The system keypad uses the dedicated SF Symbols for these two keys.
-    /// Their shapes are not the small ASCII asterisk or the text hash sign.
-    var symbolName: String? {
-        switch self {
-        case .star: "asterisk"
-        case .hash: "number"
-        default: nil
-        }
-    }
-
     var accessibilityIdentifier: String {
         switch self {
         case .star: "key-star"

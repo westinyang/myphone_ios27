@@ -95,7 +95,28 @@ def main() -> int:
     if not available:
         print("No available iOS Simulator runtime", file=sys.stderr)
         return 1
-    runtime = max(available, key=lambda item: version_key(str(item.get("version", item.get("name", "")))))
+    print(
+        "Available iOS runtimes: "
+        + ", ".join(
+            f"{item.get('name', item.get('identifier', '?'))} ({item.get('identifier', '?')})"
+            for item in available
+        ),
+        file=sys.stderr,
+    )
+
+    # Xcode 27 ships two runtimes with the same marketing version. The
+    # identifier ending in "-iPhone19-4" is the iPhone Duo-only runtime and
+    # rejects every regular iPhone with "Incompatible device". Pick the
+    # generic runtime, which supports the 17 Pro Max reference simulator.
+    generic = [
+        runtime
+        for runtime in available
+        if "-iPhone" not in str(runtime.get("identifier", ""))
+    ]
+    if not generic:
+        print("No generic (non-iPhone-Duo) iOS Simulator runtime", file=sys.stderr)
+        return 1
+    runtime = max(generic, key=lambda item: version_key(str(item.get("version", item.get("name", "")))))
     runtime_id = str(runtime["identifier"])
     print(f"Using runtime {runtime.get('name', runtime_id)}", file=sys.stderr)
 
@@ -155,6 +176,24 @@ def main() -> int:
             return 1
 
         chosen[role] = selected
+        if role == "reference":
+            reference_type = type_by_name.get("iPhone 17 Pro Max")
+            selected_device = next(
+                (
+                    device
+                    for devices in simctl_json("list", "devices", "-j").get("devices", {}).values()
+                    for device in devices
+                    if device.get("udid") == selected
+                ),
+                None,
+            )
+            if (selected_device or {}).get("deviceTypeIdentifier") != reference_type:
+                print(
+                    "Reference simulator is not the iPhone 17 Pro Max device type: "
+                    f"{selected_device!r}",
+                    file=sys.stderr,
+                )
+                return 1
         print(f"{role}={selected}")
         print(f"Selected {role}: {selected}", file=sys.stderr)
 

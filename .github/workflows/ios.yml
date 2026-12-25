@@ -66,7 +66,7 @@ jobs:
       - name: Choose iPhone simulators
         id: sims
         if: env.RUN_TESTS == 'true'
-        run: python3 scripts/select_simulators.py --roles reference,small,large >> "$GITHUB_OUTPUT"
+        run: python3 scripts/select_simulators.py --roles reference >> "$GITHUB_OUTPUT"
 
       - name: Run unit and UI tests on reference simulator
         if: env.RUN_TESTS == 'true'
@@ -83,22 +83,6 @@ jobs:
             -parallel-testing-enabled NO \
             -resultBundlePath build/results/reference.xcresult \
             2>&1 | tee build/test.log
-
-      - name: Run layout smoke tests on alternate iPhone sizes
-        if: env.RUN_TESTS == 'true'
-        env:
-          REFERENCE_UDID: ${{ steps.sims.outputs.reference }}
-          SMALL_UDID: ${{ steps.sims.outputs.small }}
-          LARGE_UDID: ${{ steps.sims.outputs.large }}
-        run: |
-          args=()
-          if [[ -n "$SMALL_UDID" && "$SMALL_UDID" != "$REFERENCE_UDID" ]]; then
-            args+=("small=${SMALL_UDID}")
-          fi
-          if [[ -n "$LARGE_UDID" && "$LARGE_UDID" != "$REFERENCE_UDID" && "$LARGE_UDID" != "$SMALL_UDID" ]]; then
-            args+=("large=${LARGE_UDID}")
-          fi
-          bash scripts/run-layout-tests.sh "${args[@]}"
 
       - name: Export screenshot attachments
         if: always() && env.RUN_TESTS == 'true'

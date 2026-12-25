@@ -40,10 +40,17 @@ private struct DialKeyFace: View {
 
     var body: some View {
         ZStack {
-            if let symbolName = key.symbolName {
-                Image(systemName: symbolName)
+            switch key {
+            case .star:
+                // U+2217, not the smaller ASCII asterisk and not the oversized
+                // SF Symbols asterisk. The glyph's ink is centered on the key.
+                Text("\u{2217}")
                     .font(PhoneTypography.keyNumber)
-            } else {
+                    .offset(y: -2.3)
+            case .hash:
+                NumberSignGlyph(fontSize: 40, variant: .key)
+                    .offset(y: 0.5)
+            default:
                 Text(key.rawValue)
                     .font(PhoneTypography.keyNumber)
                     .offset(y: -7.5)
