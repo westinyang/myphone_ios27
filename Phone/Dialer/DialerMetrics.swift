@@ -10,12 +10,12 @@ enum DialerMetrics {
     static let keyRowGap: CGFloat = 20
     static let callDiameter: CGFloat = 89.33
     static let keypadToCallGap: CGFloat = 25.65
-    static let tabBarHeight: CGFloat = 63
-    static let tabBarHorizontalMargin: CGFloat = 20
+    static let tabBarHeight: CGFloat = 62
+    static let tabBarHorizontalMargin: CGFloat = 21
     static let tabBarBottomMargin: CGFloat = 21
-    static let tabBarSearchSize: CGFloat = 63
-    static let tabBarSpacing: CGFloat = 7
-    static let tabContentInset: CGFloat = 10
+    static let tabBarSearchSize: CGFloat = 62
+    static let tabBarSpacing: CGFloat = 8
+    static let tabContentInset: CGFloat = 9
     static let selectedTabOverhang: CGFloat = 5
     static let contactLeadingInset: CGFloat = 84
     static let deleteTrailingInset: CGFloat = 88

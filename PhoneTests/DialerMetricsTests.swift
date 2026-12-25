@@ -32,6 +32,11 @@ final class DialerMetricsTests: XCTestCase {
 
         XCTAssertEqual(keypadTop, 267.7, accuracy: 0.001)
         XCTAssertEqual(callCenter, 750.015, accuracy: 0.001)
-        XCTAssertEqual(956 - DialerMetrics.tabBarBottomMargin - DialerMetrics.tabBarHeight, 872)
+        XCTAssertEqual(956 - DialerMetrics.tabBarBottomMargin - DialerMetrics.tabBarHeight, 873)
+        XCTAssertEqual(
+            440 - 2 * DialerMetrics.tabBarHorizontalMargin
+                - DialerMetrics.tabBarSpacing - DialerMetrics.tabBarSearchSize,
+            328
+        )
     }
 }

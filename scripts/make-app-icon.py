@@ -54,7 +54,7 @@ def make_opaque_square(image: Image.Image, size: int = 1024) -> Image.Image:
         rgb.astype(np.float32) * opacity
         + edge_extension.astype(np.float32) * (1.0 - opacity)
     )
-    opaque = Image.fromarray(np.clip(composited, 0, 255).astype(np.uint8), "RGB")
+    opaque = Image.fromarray(np.clip(composited, 0, 255).astype(np.uint8))
     return opaque.resize((size, size), Image.Resampling.LANCZOS)
 
 

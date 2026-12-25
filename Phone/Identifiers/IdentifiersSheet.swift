@@ -51,12 +51,9 @@ struct IdentifiersSheet: View {
                 .foregroundStyle(Color.primary)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
+                .glassEffect(.regular, in: Circle())
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
-        .overlay {
-            Circle().strokeBorder(PhoneTheme.controlRim, lineWidth: 0.6)
-        }
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityIdentifier("identifiers-close")
         .accessibilityLabel("关闭")
     }

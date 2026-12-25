@@ -19,9 +19,9 @@ struct DialKeyButton: View {
             DialKeyFace(key: key)
                 .frame(width: diameter, height: diameter)
                 .contentShape(Circle())
+                .glassEffect(.regular, in: Circle())
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
+        .buttonStyle(PressScaleButtonStyle())
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
@@ -46,14 +46,14 @@ private struct DialKeyFace: View {
             } else {
                 Text(key.rawValue)
                     .font(PhoneTypography.keyNumber)
-                    .offset(y: -7)
+                    .offset(y: -7.5)
             }
 
             if let caption = key.caption {
                 Text(caption)
                     .font(PhoneTypography.keyCaption)
                     .kerning(PhoneTypography.keyCaptionTracking)
-                    .offset(y: 17)
+                    .offset(y: 16)
             }
         }
         .foregroundStyle(Color.primary)
