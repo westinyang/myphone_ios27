@@ -48,7 +48,7 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 ### 工作流检查
 
 - `PhoneTests`：暗码状态机、长度/字符/IMEI 校验、JSON 持久化、布局尺寸规则、Code 128 码数；
-- 用系统 Vision 从生成图独立解码条码，确认读回原 IMEI；
+- 用经 `zxing-cpp` 独立解码核对的 Code 128 模块位串夹具锁定编码结果；Vision 的条码检测器在 iOS 模拟器中无法建立推理上下文，因此不放在 CI 中作为成败条件；
 - `PhoneUITests`：输入、长按 `+`、删除/清空、一次性暗码、关闭重开、sheet 内容、编辑取消/校验/保存/重启保留；
 - 在至少一台可用 iPhone 模拟器跑完整套件，并在当前可用的较小、较大 iPhone 上跑布局冒烟测试；
 - 完整测试后打包无签名 archive，并断言 `Info.plist` 的 `CFBundleIdentifier == com.myphone.ios27`。
@@ -74,7 +74,7 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 | [Phone/Dialer](Phone/Dialer) | 键盘、输入状态机、拨号页布局与底栏 |
 | [Phone/Identifiers](Phone/Identifiers) | 校验、JSON 存储、标识符页、编辑页、Code 128 |
 | [Phone/Design](Phone/Design) | 颜色、玻璃 sheet 样式、触感、布局 token |
-| [PhoneTests](PhoneTests) | 单元测试与 Vision 条码解码测试 |
+| [PhoneTests](PhoneTests) | 单元测试、布局规则与 Code 128 参考夹具 |
 | [PhoneUITests](PhoneUITests) | 真机风格交互测试与截图附件 |
 | [scripts/package-unsigned-ipa.sh](scripts/package-unsigned-ipa.sh) | 无签名 archive 打包、SHA-256、包名断言 |
 | [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择参考、较小、较大 iPhone 模拟器 |
