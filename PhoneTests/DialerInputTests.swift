@@ -27,7 +27,7 @@ final class DialerInputTests: XCTestCase {
     func testAnExtraCharacterSuppressesRecognition() {
         var input = DialerInput()
         for character in "*#06#" {
-            input.append(String(character))
+            _ = input.append(String(character))
         }
 
         XCTAssertNil(input.append("1"))
@@ -40,7 +40,7 @@ final class DialerInputTests: XCTestCase {
     func testDeletingAndTypingTheLastCharacterAgainRetriggers() {
         var input = DialerInput()
         for character in "*#06#" {
-            input.append(String(character))
+            _ = input.append(String(character))
         }
 
         input.deleteOne()

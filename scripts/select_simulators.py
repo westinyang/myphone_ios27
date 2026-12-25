@@ -22,9 +22,15 @@ def simctl(*arguments: str, check: bool = True) -> subprocess.CompletedProcess[s
 
 def simctl_json(*arguments: str) -> Any:
     result = simctl(*arguments)
-    # simctl occasionally writes a diagnostic line before the JSON document.
-    payload = result.stdout[result.stdout.find("{") :] if "{" in result.stdout else result.stdout
-    return json.loads(payload)
+    text = result.stdout.strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        # simctl can write a diagnostic line before the JSON document.
+        starts = [index for index in (text.find("{"), text.find("[")) if index >= 0]
+        if not starts:
+            raise
+        return json.loads(text[min(starts) :])
 
 
 def unwrap(payload: Any, key: str) -> list[dict[str, Any]]:
@@ -157,4 +163,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

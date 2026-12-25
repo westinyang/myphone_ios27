@@ -77,7 +77,7 @@ struct IdentifierEditorSheet: View {
         .accessibilityIdentifier("identifiers-editor")
         .phoneSheetStyle()
         .onAppear {
-            // A saved value must be valid; leaving focus empty avoids covering the form on entry.
+            draft = IdentifierDraft(identifiers: initial)
             focusedField = nil
         }
     }
@@ -179,4 +179,3 @@ struct IdentifierEditorSheet: View {
         }
     }
 }
-

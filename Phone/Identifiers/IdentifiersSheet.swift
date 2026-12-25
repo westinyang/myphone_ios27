@@ -29,10 +29,10 @@ struct IdentifiersSheet: View {
                 .accessibilityIdentifier("identifiers-heading")
 
                 identifierBlock(label: "IMEI", value: identifiers.imei1)
-                    .padding(.top, 42)
+                    .padding(.top, 43)
 
                 identifierBlock(label: "IMEI2", value: identifiers.imei2)
-                    .padding(.top, 30)
+                    .padding(.top, 47)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -62,7 +62,7 @@ struct IdentifiersSheet: View {
     }
 
     private func identifierBlock(label: String, value: String) -> some View {
-        VStack(spacing: 26) {
+        VStack(spacing: 30) {
             Text("\(label) \(value)")
                 .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(Color.primary)
@@ -79,4 +79,3 @@ struct IdentifiersSheet: View {
         .padding(.horizontal, 20)
     }
 }
-

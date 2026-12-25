@@ -13,7 +13,7 @@ ARTIFACTS="artifacts"
 BUILD_NUMBER="${GITHUB_RUN_NUMBER:-1}"
 
 rm -rf "$ARCHIVE" "$STAGING"
-mkdir -p "$ARTIFACTS"
+mkdir -p build "$ARTIFACTS"
 
 xcodebuild archive \
   -project "$PROJECT" \
@@ -52,7 +52,10 @@ ditto "$APP" "$STAGING/Payload/Phone.app"
   ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
 )
 
-shasum -a 256 "$IPA" | awk '{print $1 "  " $2}' > "$IPA.sha256"
+(
+  cd "$ARTIFACTS"
+  shasum -a 256 "$NAME.ipa" > "$NAME.ipa.sha256"
+)
 {
   echo "name=$NAME"
   echo "ipa=$IPA"
@@ -69,4 +72,3 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "version=$VERSION"
   } >> "$GITHUB_OUTPUT"
 fi
-

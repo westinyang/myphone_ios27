@@ -27,7 +27,7 @@ struct DialerInput: Equatable, Sendable {
     mutating func append(_ value: String) -> SecretCode? {
         guard !value.isEmpty,
               text.count + value.count <= Self.maxLength,
-              value.unicodeScalars.allSatisfy(Self.allowedScalars.contains)
+              value.unicodeScalars.allSatisfy({ Self.allowedScalars.contains($0) })
         else {
             return nil
         }
