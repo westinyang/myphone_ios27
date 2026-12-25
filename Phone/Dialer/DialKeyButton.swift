@@ -8,20 +8,14 @@ struct DialKeyButton: View {
     let onLongPress: (() -> Void)?
 
     @State private var isTouching = false
-    @State private var pressHandled = false
     @State private var longPressFired = false
     @State private var longPressTask: Task<Void, Never>?
-    @State private var resetTask: Task<Void, Never>?
 
     var body: some View {
-        Button {
-            // VoiceOver and hardware activations don't go through the drag
-            // gesture. Pointer input is handled below at touch-down.
-            if !pressHandled {
-                onPress()
-                onRelease()
-            }
-        } label: {
+        // Pointer input is handled at touch-down by the drag gesture below.
+        // Keeping the Button action empty avoids a second input on release;
+        // the Button still supplies the glass button accessibility element.
+        Button(action: {}) {
             DialKeyFace(key: key)
                 .frame(width: diameter, height: diameter)
                 .contentShape(Circle())
@@ -34,6 +28,10 @@ struct DialKeyButton: View {
                 .onEnded { _ in endPress() }
         )
         .onDisappear { cancelPress() }
+        .accessibilityAction {
+            onPress()
+            onRelease()
+        }
         .accessibilityIdentifier(key.accessibilityIdentifier)
         .accessibilityLabel(key.accessibilityLabel)
     }
@@ -41,9 +39,6 @@ struct DialKeyButton: View {
     private func beginPress() {
         guard !isTouching else { return }
         isTouching = true
-        resetTask?.cancel()
-        resetTask = nil
-        pressHandled = true
         longPressFired = false
         onPress()
 
@@ -63,28 +58,15 @@ struct DialKeyButton: View {
         longPressTask?.cancel()
         longPressTask = nil
         onRelease()
-
-        // Let the Button action (which may run just after this callback) see
-        // that the touch was already handled, then clear it for the next tap.
-        resetTask?.cancel()
-        resetTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(20))
-            guard !Task.isCancelled else { return }
-            pressHandled = false
-            resetTask = nil
-        }
     }
 
     private func cancelPress() {
         longPressTask?.cancel()
         longPressTask = nil
-        resetTask?.cancel()
-        resetTask = nil
         if isTouching {
             isTouching = false
             onRelease()
         }
-        pressHandled = false
     }
 }
 
