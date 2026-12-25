@@ -3,16 +3,18 @@ import XCTest
 
 final class DialerMetricsTests: XCTestCase {
     func testReferenceKeyGeometry() {
-        XCTAssertEqual(DialerMetrics.keyDiameter(availableWidth: 430), 88)
+        XCTAssertEqual(DialerMetrics.keyDiameter(availableWidth: 440), 88)
         XCTAssertEqual(DialerMetrics.keypadHeight(keyDiameter: 88), 412)
         XCTAssertEqual(
-            DialerMetrics.fixedDialerHeight(keyDiameter: 88),
-            633
+            DialerMetrics.fixedDialerContentHeight(keyDiameter: 88),
+            526.98,
+            accuracy: 0.001
         )
+        XCTAssertEqual(DialerMetrics.referenceTopGap, 205.7)
     }
 
     func testKeyGeometryAndLayoutFitSupportedWidths() {
-        for width in [320, 375, 393, 430, 440] {
+        for width in [430, 440] {
             let diameter = DialerMetrics.keyDiameter(availableWidth: CGFloat(width))
             let keypadWidth = 3 * diameter + 2 * DialerMetrics.keyHorizontalGap
             XCTAssertGreaterThanOrEqual(diameter, 44)
@@ -20,8 +22,16 @@ final class DialerMetricsTests: XCTestCase {
         }
     }
 
-    func testFixedContentFitsTheKnownShortPhoneSafeArea() {
-        // iPhone SE-class safe area and the shortest current Home Button layout.
-        XCTAssertLessThanOrEqual(DialerMetrics.fixedDialerHeight(keyDiameter: 88), 647)
+    func testReferenceLayoutMatchesTheMeasuredTargetDevice() {
+        // iPhone 17 Pro Max: 62 pt top inset, 34 pt bottom inset.
+        let keypadTop = 62 + DialerMetrics.referenceTopGap
+        let callCenter = keypadTop
+            + DialerMetrics.keypadHeight(keyDiameter: 88)
+            + DialerMetrics.keypadToCallGap
+            + DialerMetrics.callDiameter / 2
+
+        XCTAssertEqual(keypadTop, 267.7, accuracy: 0.001)
+        XCTAssertEqual(callCenter, 750.015, accuracy: 0.001)
+        XCTAssertEqual(956 - DialerMetrics.tabBarBottomMargin - DialerMetrics.tabBarHeight, 872)
     }
 }

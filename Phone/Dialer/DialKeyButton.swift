@@ -22,10 +22,6 @@ struct DialKeyButton: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: Circle())
-        .overlay {
-            Circle().strokeBorder(PhoneTheme.keyRim, lineWidth: 0.55)
-        }
-        .shadow(color: .black.opacity(0.035), radius: 8, y: 3)
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
@@ -43,19 +39,24 @@ private struct DialKeyFace: View {
     let key: DialKey
 
     var body: some View {
-        VStack(spacing: -2) {
-            Text(key.rawValue)
-                .font(.system(size: 31, weight: .regular))
-                .frame(height: 35)
+        ZStack {
+            if let symbolName = key.symbolName {
+                Image(systemName: symbolName)
+                    .font(PhoneTypography.keyNumber)
+            } else {
+                Text(key.rawValue)
+                    .font(PhoneTypography.keyNumber)
+                    .offset(y: -7)
+            }
+
             if let caption = key.caption {
                 Text(caption)
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .kerning(1.15)
-                    .frame(height: 11, alignment: .top)
+                    .font(PhoneTypography.keyCaption)
+                    .kerning(PhoneTypography.keyCaptionTracking)
+                    .offset(y: 17)
             }
         }
         .foregroundStyle(Color.primary)
-        .offset(y: key.caption == nil ? 0 : -1)
         .accessibilityHidden(true)
     }
 }
@@ -86,4 +87,3 @@ struct DialKeypad: View {
         }
     }
 }
-

@@ -28,7 +28,8 @@ struct DialerView: View {
         )
 
         return VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            Color.clear
+                .frame(height: DialerMetrics.referenceTopGap)
 
             DialKeypad(
                 onTap: handleKey,
@@ -47,7 +48,7 @@ struct DialerView: View {
                 onDeleteLongPress: handleClear
             )
 
-            Color.clear.frame(height: DialerMetrics.bottomReserve)
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .top) {
@@ -57,11 +58,13 @@ struct DialerView: View {
 
     private func handleKey(_ key: DialKey) {
         PhoneFeedback.keyTap()
+        KeyTonePlayer.shared.play(key)
         model.append(key.rawValue)
     }
 
     private func handleLongPressZero() {
         PhoneFeedback.keyLongPress()
+        KeyTonePlayer.shared.play(.zero)
         model.appendPlus()
     }
 
@@ -81,4 +84,3 @@ struct DialerView: View {
         openURL(url)
     }
 }
-

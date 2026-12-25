@@ -76,7 +76,10 @@ final class PhoneUITests: XCTestCase {
         }
 
         XCTAssertTrue(app.buttons["call-button"].isHittable)
+        XCTAssertTrue(element(app, "tab-calls").exists)
+        XCTAssertTrue(element(app, "tab-contacts").exists)
         XCTAssertTrue(element(app, "tab-keypad").exists)
+        XCTAssertTrue(element(app, "tab-search").exists)
         attachScreenshot(app, named: "idle")
 
         tapKeys(app, "*#")
@@ -84,6 +87,7 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(number.waitForExistence(timeout: 2))
         XCTAssertEqual(number.label, "*#")
         XCTAssertTrue(app.buttons["delete-button"].isHittable)
+        XCTAssertTrue(app.buttons["contact-button"].waitForExistence(timeout: 2))
         attachScreenshot(app, named: "input")
 
         app.buttons["delete-button"].tap()
@@ -242,12 +246,16 @@ final class PhoneUITests: XCTestCase {
             XCTAssertTrue(key.isHittable, "\(identifier) is not hittable")
         }
         XCTAssertTrue(app.buttons["call-button"].isHittable)
+        XCTAssertTrue(element(app, "tab-calls").exists)
+        XCTAssertTrue(element(app, "tab-contacts").exists)
         XCTAssertTrue(element(app, "tab-keypad").exists)
+        XCTAssertTrue(element(app, "tab-search").exists)
         attachScreenshot(app, named: "layout-idle")
 
         tapKeys(app, "*#")
         XCTAssertTrue(element(app, "dialer-number").waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["delete-button"].isHittable)
+        XCTAssertTrue(app.buttons["contact-button"].waitForExistence(timeout: 2))
         attachScreenshot(app, named: "layout-input")
 
         tapKeys(app, "06#")

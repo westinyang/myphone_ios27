@@ -4,7 +4,6 @@ import UIKit
 enum PhoneFeedback {
     static func keyTap() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.75)
-        UIDevice.current.playInputClick()
     }
 
     static func keyLongPress() {
@@ -15,4 +14,3 @@ enum PhoneFeedback {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.8)
     }
 }
-

@@ -19,14 +19,16 @@ struct BarcodeView: View {
                 )
                 guard let encoding else { return }
 
+                let barHeight: CGFloat = 44
+                let barTop = (size.height - barHeight) / 2
                 var moduleIndex = 0
                 for isBar in encoding.modules {
                     if isBar {
                         let rect = CGRect(
                             x: originX + CGFloat(quiet + moduleIndex) * module,
-                            y: 0,
+                            y: barTop,
                             width: module,
-                            height: size.height
+                            height: barHeight
                         )
                         context.fill(Path(rect), with: .color(.black))
                     }

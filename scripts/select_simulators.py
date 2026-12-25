@@ -52,9 +52,9 @@ def candidates(role: str, device_types: list[dict[str, Any]]) -> list[str]:
 
     if role == "reference":
         preferred = [
+            "iPhone 17 Pro Max",  # 1320x2868 at 3x, the new reference canvas.
             "iPhone 15 Pro Max",  # 1290x2796 at 3x, the supplied reference canvas.
             "iPhone 16 Plus",
-            "iPhone 17 Pro Max",
             "iPhone 16 Pro Max",
         ]
     elif role == "small":

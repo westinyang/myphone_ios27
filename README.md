@@ -1,17 +1,19 @@
 # myphone_ios27
 
-iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 SwiftUI 与 Liquid Glass API。主界面包含拨号键盘、输入态、共享设备标识符页和编辑页，并识别 `*#06#`、`*#0000#`。
+iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻，使用公开 SwiftUI 与 Liquid Glass API。主界面包含拨号键盘、输入态、共享设备标识符页和编辑页，并识别 `*#06#`、`*#0000#`。当前视觉基准只针对这一设备和版本。
 
-> 这是独立的演示 App，不是系统 Phone 的替代品。第三方 App 不能替换默认拨号盘、接管蜂窝电话或读取真实 IMEI；普通号码的通话键只通过 `tel:` 交给系统电话。四个非拨号 Tab 和联系人图标仅保留外观。
+> 这是独立的演示 App，不是系统 Phone 的替代品。第三方 App 不能替换默认拨号盘、接管蜂窝电话或读取真实 IMEI；普通号码的通话键只通过 `tel:` 交给系统电话。“通话”“联系人”、搜索按钮和添加联系人图标仅保留外观。
 
 ## 已实现范围
 
-- 拨号空闲态：iPhone 15 Pro Max 参考比例的 4×3 圆形玻璃键、绿色通话键、五项底栏。
-- 输入态：顶部居中的大号号码、右上联系人图标、单字符删除和长按清空；通话键保持居中，删除键在右侧，与参考图一致。
-- `*#06#`：自动弹出大尺寸系统 sheet；标题、说明、`IMEI` / `IMEI2` 标签和两条 Code 128 条码。
+- 拨号空闲态：iPhone 17 Pro Max 参考位置的 4×3 圆形玻璃键、纯色绿色通话键、“通话 / 联系人 / 拨号键盘”三项胶囊底栏和独立搜索圆钮。
+- 输入态：顶部居中的大号号码、通话键左侧的添加联系人图标、右侧删除键；通话键保持居中，删空后两侧图标消失。
+- 按键字体：号码标题使用 SF Pro Display Regular 36；键数字使用 SF Pro Display Regular 40；键字母使用 SF Pro Display Bold 12、字距 3；`*`、`#` 使用 SF Symbols 的 `asterisk`、`number` 造型。
+- 按键反馈：每个数字键合成并播放约 110 ms 的 DTMF 按键音，同时保留轻触感；静音模式由系统 `.ambient` 音频会话控制。删除键带单字符删除和长按清空。
+- `*#06#`：自动弹出大尺寸系统 sheet；标题、说明、`IMEI` / `IMEI2` 标签和两条 Code 128 条码。深色模式使用 308×70 pt 的白色条码底板，上下各留 13 pt。
 - `*#0000#`：自动弹出编辑页，可编辑 SN、IMEI、IMEI2；就地校验，取消丢弃，保存写入本地 JSON。
 - 长按 `0` 输入 `+`；暗码只在输入恰好匹配时触发一次，关闭后须编辑再输完整才能重开。
-- 浅色参考状态、系统深色语义、安全区、多尺寸布局、辅助功能标签、系统触感和输入点击音。
+- 浅色参考状态、深色标识符页、安全区、辅助功能标签、系统触感、键盘音与条码底板。
 
 主 App 的 Bundle Identifier 固定为 `com.myphone.ios27`，Target 名为 `Phone`，桌面名称为“电话”。它只在 iOS 27 上运行，iPhone 竖屏，不提供 Mac、iPad、横屏版本。
 
@@ -73,10 +75,11 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 | [Phone/App](Phone/App) | App 入口、`PhoneModel`、根视图与 sheet 路由 |
 | [Phone/Dialer](Phone/Dialer) | 键盘、输入状态机、拨号页布局与底栏 |
 | [Phone/Identifiers](Phone/Identifiers) | 校验、JSON 存储、标识符页、编辑页、Code 128 |
-| [Phone/Design](Phone/Design) | 颜色、玻璃 sheet 样式、触感、布局 token |
+| [Phone/Design](Phone/Design) | 颜色、字体、玻璃 sheet 样式、触感、按键音、布局 token |
 | [PhoneTests](PhoneTests) | 单元测试、布局规则与 Code 128 参考夹具 |
 | [PhoneUITests](PhoneUITests) | 真机风格交互测试与截图附件 |
 | [scripts/package-unsigned-ipa.sh](scripts/package-unsigned-ipa.sh) | 无签名 archive 打包、SHA-256、包名断言 |
+| [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把用户提供的圆角图标扩展为不透明 1024 px AppIcon |
 | [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择参考、较小、较大 iPhone 模拟器 |
 | [scripts/run-layout-tests.sh](scripts/run-layout-tests.sh) | 在备用尺寸上运行 `testLayoutSmoke` |
 | [scripts/export-screenshots.sh](scripts/export-screenshots.sh) | 导出 XCTest 截图附件 |
@@ -88,8 +91,8 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 
 - 系统状态栏的时间、电量、灵动岛和 Home 指示条由系统绘制，不能由 App 固定成参考图内容。
 - 功能限于要求内的两个暗码和拨号外观。没有通话、联系人、最近记录或语音留言实现，也没有读取真实 IMEI 的能力。
-- Liquid Glass 的高光、折射等由公开 API 渲染；不能复刻系统 Phone 的私有组件或承诺所有设备逐像素相同。iPhone 15 Pro Max、浅色、默认字号的三个状态才是像素叠图验收对象；编辑页、深色和其他尺寸没有用户侧参考图，按同一设计系统适配并做结构验证。
-- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不提取、不打包 Apple 的二进制或图片，图标使用 SF Symbols，字体使用系统字体，App 图标由 [生成脚本](scripts/make-app-icon.py) 原创绘制。
+- Liquid Glass 的高光、折射等由公开 API 渲染；不能复刻系统 Phone 的私有组件。像素叠图验收对象限定为 iPhone 17 Pro Max、iOS 27.3.1 的四张参考图；当前不保证其他屏幕尺寸或系统版本。编辑页仍没有用户参考图。
+- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不从 IPA 提取图片或二进制，界面图标使用 SF Symbols，字体使用系统字体。桌面 App 图标来自用户提供的 [源图](artwork/AppIconSource.webp)，由 [转换脚本](scripts/make-app-icon.py) 扩展为不透明 1024 px AppIcon。分发前请自行确认该图标的权利归属。
 - Code 128 的符号宽度表参考 ZXing，归属与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 参考：[Apple Liquid Glass 自定义视图](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) · [GitHub Xcode 27 runner](https://github.blog/changelog/2026-10-16-xcode-27-runner-image-generally-available/) · [Sideloadly](https://github.com/SideloadlyiOS/Sideloadly-Download)

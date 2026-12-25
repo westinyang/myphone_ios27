@@ -13,26 +13,26 @@ struct IdentifiersSheet: View {
                     Spacer()
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 21)
+                .padding(.top, 20)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("共享设备标识符")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(PhoneTypography.sheetTitle)
                         .foregroundStyle(Color.primary)
                     Text("你可以通过扫描条形码共享 IMEI。")
-                        .font(.system(size: 16, weight: .regular))
+                        .font(PhoneTypography.sheetSubtitle)
                         .foregroundStyle(Color.secondary)
                 }
                 .padding(.horizontal, 38)
-                .padding(.top, 36)
+                .padding(.top, 36.5)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("identifiers-heading")
 
                 identifierBlock(label: "IMEI", value: identifiers.imei1)
-                    .padding(.top, 43)
+                    .padding(.top, 36)
 
                 identifierBlock(label: "IMEI2", value: identifiers.imei2)
-                    .padding(.top, 47)
+                    .padding(.top, 34)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -47,7 +47,7 @@ struct IdentifiersSheet: View {
             dismiss()
         } label: {
             Image(systemName: "xmark")
-                .font(.system(size: 19, weight: .regular))
+                .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(Color.primary)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -62,9 +62,9 @@ struct IdentifiersSheet: View {
     }
 
     private func identifierBlock(label: String, value: String) -> some View {
-        VStack(spacing: 30) {
+        VStack(spacing: 16) {
             Text("\(label) \(value)")
-                .font(.system(size: 16, weight: .regular))
+                .font(PhoneTypography.identifierValue)
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
@@ -72,7 +72,7 @@ struct IdentifiersSheet: View {
 
             BarcodeView(value: value)
                 .frame(maxWidth: 308)
-                .frame(height: 44)
+                .frame(height: 70)
                 .accessibilityIdentifier("identifiers-\(label.lowercased())-barcode")
         }
         .frame(maxWidth: .infinity)

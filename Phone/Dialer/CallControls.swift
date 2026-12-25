@@ -13,9 +13,11 @@ struct CallControls: View {
 
             if canDelete {
                 HStack {
+                    contactButton
                     Spacer()
                     deleteButton
                 }
+                .padding(.leading, DialerMetrics.contactLeadingInset)
                 .padding(.trailing, DialerMetrics.deleteTrailingInset)
                 .transition(.opacity.combined(with: .scale(scale: 0.88)))
             }
@@ -26,21 +28,37 @@ struct CallControls: View {
 
     private var callButton: some View {
         Button(action: onCall) {
-            Image(systemName: "phone.fill")
-                .font(.system(size: 31, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: DialerMetrics.callDiameter, height: DialerMetrics.callDiameter)
-                .contentShape(Circle())
+            ZStack {
+                Circle()
+                    .fill(PhoneTheme.callGreen)
+                Image(systemName: "phone.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 30, height: 30)
+                    .foregroundStyle(.white)
+            }
+            .frame(width: DialerMetrics.callDiameter, height: DialerMetrics.callDiameter)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(PhoneTheme.callGreen).interactive(), in: Circle())
-        .overlay {
-            Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8)
-        }
-        .shadow(color: PhoneTheme.callGreen.opacity(0.20), radius: 10, y: 5)
         .accessibilityIdentifier("call-button")
         .accessibilityLabel("呼叫")
         .accessibilityHint(canCall ? "使用系统电话呼叫此号码" : "请输入号码")
+    }
+
+    private var contactButton: some View {
+        Button(action: {}) {
+            Image(systemName: "person.crop.circle.badge.plus")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 26, height: 22)
+                .foregroundStyle(Color.primary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("contact-button")
+        .accessibilityLabel("添加联系人")
     }
 
     private var deleteButton: some View {
@@ -63,9 +81,11 @@ private struct DeleteKeyButton: View {
             onTap()
         } label: {
             Image(systemName: "delete.left.fill")
-                .font(.system(size: 31, weight: .regular))
+                .resizable()
+                .scaledToFit()
+                .frame(width: 33, height: 24)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color(uiColor: .systemGray2))
+                .foregroundStyle(Color.primary)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -82,4 +102,3 @@ private struct DeleteKeyButton: View {
         .accessibilityHint("点按删除一位，长按清空")
     }
 }
-
