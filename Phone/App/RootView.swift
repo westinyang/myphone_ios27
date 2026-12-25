@@ -18,6 +18,8 @@ struct RootView: View {
                 }
             }
         }
+        .defersSystemGestures(
+            on: model.activeSheet == nil ? Edge.Set() : .bottom
+        )
     }
 }
-

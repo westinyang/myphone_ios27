@@ -159,8 +159,17 @@ final class PhoneUITests: XCTestCase {
         let app = launch()
         openIdentifiersSheet(app)
 
-        // Start on the bottom home-indicator edge. This should dismiss the
+        // A normal upward swipe over the card must dismiss it.
+        let bodyStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let bodyEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        bodyStart.press(forDuration: 0.05, thenDragTo: bodyEnd)
+        XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertFalse(element(app, "dialer-number").waitForExistence(timeout: 1))
+
+        // Also start on the bottom home-indicator edge. This must dismiss the
         // sheet rather than taking the Home gesture to the Home Screen.
+        openIdentifiersSheet(app)
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.985))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
         start.press(forDuration: 0.05, thenDragTo: end)

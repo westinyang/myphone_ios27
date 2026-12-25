@@ -44,6 +44,7 @@ struct IdentifiersSheet: View {
         .highPriorityGesture(dismissalSwipe)
         .defersSystemGestures(on: .bottom)
         .background(PhoneTheme.sheetSurface.ignoresSafeArea())
+        .background(WindowUpwardSwipeDismiss { dismiss() })
         .phoneSheetStyle()
     }
 
