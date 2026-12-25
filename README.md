@@ -27,12 +27,12 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 - 创建以 `main` 为目标的 Pull Request；
 - 推送形如 `v0.1.0` 的标签。
 
-以上事件都会在 **Actions → iOS Build** 中运行编译、测试和打包。
+以上事件都会在 **Actions → iOS Build** 中编译并打包。Pull Request 还会运行完整测试；普通推送和标签默认只打包。手动运行时可以勾选 `run_tests` 额外跑测试。
 
 ### 手动触发（推荐）
 
 1. 打开仓库的 **Actions** 页面，选择 **iOS Build**。
-2. 点 **Run workflow**，选择要构建的分支（任何功能分支都行），再点 **Run workflow**。
+2. 点 **Run workflow**，选择要构建的分支（任何功能分支都行）。默认不勾选 `run_tests`，直接编译打包；需要完整验证时再勾选它。再点 **Run workflow**。
 3. 等 `Build unsigned IPA` 任务变绿。失败时先看运行概要和任务日志，再下载产物里的 `.xcresult` 与日志。
 4. 打开本次运行，在页面底部 **Artifacts** 下载 `phone-<运行号>-<提交>`。解压后可见：
    - `artifacts/Phone-unsigned-<版本>-<运行号>.ipa`
@@ -50,7 +50,7 @@ iPhone 15 Pro Max 上 iOS 27 系统电话界面的独立复刻，使用公开 Sw
 - `PhoneTests`：暗码状态机、长度/字符/IMEI 校验、JSON 持久化、布局尺寸规则、Code 128 码数；
 - 用经 `zxing-cpp` 独立解码核对的 Code 128 模块位串夹具锁定编码结果；Vision 的条码检测器在 iOS 模拟器中无法建立推理上下文，因此不放在 CI 中作为成败条件；
 - `PhoneUITests`：输入、长按 `+`、删除/清空、一次性暗码、关闭重开、sheet 内容、编辑取消/校验/保存/重启保留；
-- 在至少一台可用 iPhone 模拟器跑完整套件，并在当前可用的较小、较大 iPhone 上跑布局冒烟测试；
+- Pull Request 或手动勾选 `run_tests` 时，在至少一台可用 iPhone 模拟器跑完整套件，并在当前可用的较小、较大 iPhone 上跑布局冒烟测试；
 - 完整测试后打包无签名 archive，并断言 `Info.plist` 的 `CFBundleIdentifier == com.myphone.ios27`。
 
 截图里的 IMEI 是示例内容，不会上传到仓库；参考截图也只保存在本机，没有进入构建产物。

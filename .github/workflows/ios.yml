@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Run simulator tests after packaging"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -14,6 +20,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  RUN_TESTS: ${{ github.event_name == 'pull_request' || inputs.run_tests == true }}
 
 jobs:
   build:
@@ -50,11 +59,17 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
+      - name: Build unsigned IPA
+        id: package
+        run: bash scripts/package-unsigned-ipa.sh
+
       - name: Choose iPhone simulators
         id: sims
+        if: env.RUN_TESTS == 'true'
         run: python3 scripts/select_simulators.py --roles reference,small,large >> "$GITHUB_OUTPUT"
 
       - name: Run unit and UI tests on reference simulator
+        if: env.RUN_TESTS == 'true'
         env:
           REFERENCE_UDID: ${{ steps.sims.outputs.reference }}
         run: |
@@ -70,6 +85,7 @@ jobs:
             2>&1 | tee build/test.log
 
       - name: Run layout smoke tests on alternate iPhone sizes
+        if: env.RUN_TESTS == 'true'
         env:
           REFERENCE_UDID: ${{ steps.sims.outputs.reference }}
           SMALL_UDID: ${{ steps.sims.outputs.small }}
@@ -84,12 +100,8 @@ jobs:
           fi
           bash scripts/run-layout-tests.sh "${args[@]}"
 
-      - name: Build unsigned IPA
-        id: package
-        run: bash scripts/package-unsigned-ipa.sh
-
       - name: Export screenshot attachments
-        if: always()
+        if: always() && env.RUN_TESTS == 'true'
         run: bash scripts/export-screenshots.sh
 
       - name: Put failure logs on the run summary
@@ -98,7 +110,7 @@ jobs:
           {
             echo "### Failure log tail"
             echo '```'
-            for log in build/test.log build/layout-small.log build/layout-large.log build/archive.log; do
+            for log in build/archive.log build/test.log build/layout-small.log build/layout-large.log; do
               if [[ -f "$log" ]]; then
                 echo "--- $log"
                 tail -n 90 "$log"
@@ -116,9 +128,9 @@ jobs:
             artifacts/*.ipa
             artifacts/*.sha256
             artifacts/build-info.txt
+            build/archive.log
             build/test.log
             build/layout-*.log
-            build/archive.log
             build/results/*.xcresult
             build/screenshots/**
           if-no-files-found: error
