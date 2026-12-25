@@ -1,0 +1,40 @@
+name: Phone
+
+options:
+  bundleIdPrefix: com.myphone
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+
+targets:
+  Phone:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Phone
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: Phone
+        PRODUCT_MODULE_NAME: MyPhone
+        PRODUCT_BUNDLE_IDENTIFIER: com.myphone.ios27
+        INFOPLIST_FILE: Phone/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_STRICT_CONCURRENCY: complete
+    scheme:
+      testTargets: []
+      gatherCoverageData: false
+
