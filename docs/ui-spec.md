@@ -71,8 +71,8 @@
 - 标识符 sheet 不再用 `ScrollView` 包住整页；整张卡片接入垂直滑动关闭手势，并通过 `.defersSystemGestures(on: .bottom)` 让底边向上滑动优先关闭 sheet。包括从 Home 指示条区域开始的向上滑动，都不再直接回主屏。
 - `*#06#` 仍使用原生 `.sheet` + `.presentationDetents([.large])` 的大尺寸卡片，不是 fullScreenCover，外观模式没有换。底部 Home 指示条在 sheet 出现后短暂显示再自动淡出是系统行为；因为默认 sheet 不提供“上滑关闭”，额外的窗口级 pan 只负责把底边上滑转成 dismiss。UI 测试同时覆盖卡片内上滑和从 Home 指示条边缘上滑两条路径，均要求弹窗消失且 App 仍在前台。
 - 键帽字母改为逐个字符的 `HStack(spacing: 3)`，避免 `Text.kerning` 在末尾附加 3 pt 空白而把整组字母向左推约 1.5 pt；例如 8 下的 U 现在与 8 共用中线。0 下的加号单独使用约 16.6 pt Bold，而非字母行的 12 pt。
-- 按键音改为 touch-down 即输入并发声：`DialKeyButton` 的同时手势在手指按下时调用输入和 `KeyTonePlayer.press`，在抬起时调用 `release`。每个键声是峰值 1.0 的纯双音 DTMF 正弦波（RMS 约 −6.0 dBFS），不做软限幅或其他波形失真处理；软限幅版本听感异常，已撤回。每个键声写成 WAV 后用 `AudioServicesPlaySystemSound` 播放，因此跟随 iOS 27 的“提醒与系统声音”音量（不是 `.ambient` / `AVAudioPlayer` 的媒体音量），也没有应用内音量参数。提前松手通过 `AudioServicesDisposeSystemSoundID` 终止，下一次按下时重新注册；轻点至少响 0.11 s，按住最长 1.2 s，仍保持按下立即输入和发声。`1.2 s` 取用户对原版长按约 1–1.5 s 的观察区间中值，公开 DTMF 规范没有规定 iPhone 的 UI 最大时长；不同设备扬声器无法在没有录音对比的情况下宣称测得的 LUFS 完全相同。
-- 所有按键（数字、星号、井号、长按 `0`、删除键、呼叫键、关闭按钮）均不主动触发触感反馈；原型反馈生成器已移除。`1.0` 已是无失真 16-bit 波形的最大幅度。
+- 按键音为 touch-down 即输入并发声：`DialKeyButton` 的同时手势在手指按下时调用输入和 `KeyTonePlayer.press`，在抬起时调用 `release`。每个键声是纯双音 DTMF 正弦波，不做软限幅或其他波形失真处理；峰值设为 0.5（RMS 约 0.25，−12 dBFS）。这是按公开提取的 Apple DTMF 系统样本测得的峰值/RMS 校准的：满幅 1.0 在系统声音通道上会削波爆音，且明显比原版响。每个键声写成 WAV 后用 `AudioServicesPlaySystemSound` 播放，因此跟随 iOS 27 的“提醒与系统声音”音量（不是 `.ambient` / `AVAudioPlayer` 的媒体音量），也没有应用内音量参数。提前松手通过 `AudioServicesDisposeSystemSoundID` 终止，下一次按下时重新注册；轻点至少响 0.11 s，按住最长 1.0 s，仍保持按下立即输入和发声。1.0 s 是按用户对原版长按时长的复听反馈，从上一版 1.2 s 下调；不同设备扬声器无法在没有录音对比的情况下宣称测得的 LUFS 完全相同。
+- 所有按键（数字、星号、井号、长按 `0`、删除键、呼叫键、关闭按钮）均不主动触发触感反馈；原型反馈生成器已移除。
 - 动画流畅性：十二个 `.glassEffect(.interactive())` 键全部放入同一个 `GlassEffectContainer(spacing: 0)`，避免每次按键重建独立的玻璃背景；号码标题改为按字符数直接选择一个字号，不再用六候选 `ViewThatFits` 在每个输入上测量六份 HStack；按键说明由逐字 `HStack` 改为单个 `Text` 加前导 3 pt 居中补偿。这样既保持原截图几何，又消除大量输入、长按回删后临时视图数量膨胀造成的掉帧。
 - 编辑设备标识符页去掉了“这些值只保存在此 App 中…”说明文字，也不再显示序列号（SN）输入项；页面只保留 IMEI 与 IMEI2。序列号仍作为旧存档与内部演示字段保留，不参与编辑。
 

@@ -8,9 +8,13 @@ import Foundation
 final class KeyTonePlayer {
     static let shared = KeyTonePlayer()
 
-    /// A quick tap still rings briefly; a held key tone stops after 1.2 s.
+    /// A quick tap still rings briefly; a held key tone stops after 1.0 s.
     static let minimumToneDuration: TimeInterval = 0.11
-    static let maximumToneDuration: TimeInterval = 1.2
+    static let maximumToneDuration: TimeInterval = 1.0
+    /// Apple's extracted DTMF sample measures about 0.50 peak and
+    /// 0.25 RMS (-12 dBFS). Full scale on the system-sound route clipped and
+    /// was clearly louder than the Phone app, so match that reference level.
+    static let tonePeakAmplitude: Double = 0.5
 
     private var fileURLs: [DialKey: URL] = [:]
     private var soundIDs: [DialKey: SystemSoundID] = [:]
@@ -110,9 +114,10 @@ final class KeyTonePlayer {
             let wave = (sin(2 * .pi * frequencies.low * time)
                 + sin(2 * .pi * frequencies.high * time)) / 2
 
-            // Keep the original clean two-sine timbre. Use the whole digital
-            // scale so this is as loud as an undistorted DTMF pair can be.
-            let value = max(-1, min(1, wave * envelope))
+            // Keep the original clean two-sine timbre at the same level as
+            // Apple's DTMF sample instead of driving the system-sound route
+            // into clipping.
+            let value = max(-1, min(1, wave * envelope * Self.tonePeakAmplitude))
             samples.append(Int16(value * Double(Int16.max)))
         }
 

@@ -26,13 +26,18 @@ final class KeyToneTests: XCTestCase {
                 sumSquares += Double(sample) * Double(sample)
                 sampleCount += 1
             }
-            XCTAssertGreaterThan(Int(peak), 32_000, "Tone should use full-scale output")
+            XCTAssertEqual(
+                Double(peak) / Double(Int16.max),
+                KeyTonePlayer.tonePeakAmplitude,
+                accuracy: 0.002,
+                "Tone should match Apple's 0.5 full-scale peak"
+            )
             let rms = sqrt(sumSquares / Double(sampleCount)) / Double(Int16.max)
-            XCTAssertEqual(rms, 0.5, accuracy: 0.02, "Tone must remain a clean, unclipped dual sine")
+            XCTAssertEqual(rms, 0.25, accuracy: 0.01, "Tone must remain a clean, unclipped dual sine")
         }
 
         XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
-        XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.2)
+        XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.0)
     }
 
     @MainActor
