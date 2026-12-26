@@ -1,6 +1,6 @@
 """Turn the provided Phone icon into an opaque 1024px AppIcon.
 
-The shortcut-extracted source is already an opaque 512px square. Older
+The selected source is already an opaque 1024px square. Older
 transparent-source handling is retained for reference artwork with alpha.
 """
 
@@ -15,7 +15,7 @@ from PIL import Image, ImageCms
 
 
 ROOT = Path(__file__).resolve().parent.parent
-# System Phone icon extracted with Shortcuts on iOS 27.3.1 (512px opaque).
+# Calibrated Phone icon from 0.2.10 (1024px opaque), selected by the user.
 SOURCE = ROOT / "artwork" / "AppIconSource-v2.png"
 OUTPUT = (
     ROOT

@@ -82,7 +82,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 | [PhoneTests](PhoneTests) | 单元测试、布局规则与 Code 128 参考夹具 |
 | [PhoneUITests](PhoneUITests) | 真机风格交互测试与截图附件 |
 | [scripts/package-unsigned-ipa.sh](scripts/package-unsigned-ipa.sh) | 无签名 archive 打包、SHA-256、包名断言 |
-| [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把快捷指令提取的系统图标缩放到不透明 1024 px AppIcon |
+| [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把选定的不透明 1024 px 图标复制为 AppIcon |
 | [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择通用 iOS runtime 上的 iPhone 17 Pro Max 参考模拟器（排除 iPhone Duo 专用 runtime） |
 | [scripts/run-layout-tests.sh](scripts/run-layout-tests.sh) | 可选的手动多尺寸 `testLayoutSmoke` 脚本；当前 CI 不运行 |
 | [scripts/export-screenshots.sh](scripts/export-screenshots.sh) | 导出 XCTest 截图附件 |
@@ -95,7 +95,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 - 系统状态栏的时间、电量、灵动岛和 Home 指示条由系统绘制，不能由 App 固定成参考图内容。
 - 功能限于要求内的两个暗码和拨号外观。没有通话、联系人、最近记录或语音留言实现，也没有读取真实 IMEI 的能力。
 - Liquid Glass 的高光、折射等由公开 API 渲染；不能复刻系统 Phone 的私有组件。像素叠图验收对象限定为 iPhone 17 Pro Max、iOS 27.3.1 的四张参考图；当前不保证其他屏幕尺寸或系统版本。编辑页仍没有用户参考图。
-- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不从 IPA 提取图片或二进制，界面图标使用 SF Symbols，字体使用系统字体。桌面 App 图标使用用户通过快捷指令从 iOS 27.3.1 提取的 [系统 Phone 图标](artwork/AppIconSource-v2.png)（512 px），由 [转换脚本](scripts/make-app-icon.py) 缩放到不透明 1024 px AppIcon。早期手工 [原始源图](artwork/AppIconSource.webp) 仍保留在仓库中。分发前请自行确认该图标的权利归属。
+- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不从 IPA 提取图片或二进制，界面图标使用 SF Symbols，字体使用系统字体。桌面 App 图标使用用户选定的 0.2.10 校准版 1024 px 图标 [源图](artwork/AppIconSource-v2.png)，由 [转换脚本](scripts/make-app-icon.py) 输出为 AppIcon。早期手工 [原始源图](artwork/AppIconSource.webp) 仍保留在仓库中。分发前请自行确认该图标的权利归属。
 - Code 128 的符号宽度表参考 ZXing，归属与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 参考：[Apple Liquid Glass 自定义视图](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) · [GitHub Xcode 27 runner](https://github.blog/changelog/2026-10-16-xcode-27-runner-image-generally-available/) · [Sideloadly](https://github.com/SideloadlyiOS/Sideloadly-Download)
