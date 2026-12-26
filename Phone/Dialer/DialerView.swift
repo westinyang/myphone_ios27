@@ -60,7 +60,6 @@ struct DialerView: View {
     }
 
     private func handleKeyPress(_ key: DialKey) {
-        PhoneFeedback.keyTap()
         KeyTonePlayer.shared.press(key)
         model.append(key.rawValue)
     }
@@ -70,7 +69,6 @@ struct DialerView: View {
     }
 
     private func handleLongPressZero() {
-        PhoneFeedback.keyLongPress()
         model.replaceTrailingZeroWithPlus()
     }
 

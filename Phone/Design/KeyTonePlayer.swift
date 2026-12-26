@@ -142,12 +142,10 @@ final class KeyTonePlayer {
             let wave = (sin(2 * .pi * frequencies.low * time)
                 + sin(2 * .pi * frequencies.high * time)) / 2
 
-            // Full-scale output with mild soft limiting raises the RMS and
-            // perceived loudness while keeping the two DTMF frequencies
-            // intact. The previous 0.33 sine peak was roughly 8–11 dB quieter.
-            let drive = 2.0
-            let shaped = tanh(wave * drive) / tanh(drive)
-            let value = max(-1, min(1, shaped * envelope))
+            // Keep the original clean two-sine timbre. Use the whole digital
+            // scale so this is as loud as an undistorted DTMF pair can be;
+            // nonlinear shaping was audible and is deliberately avoided.
+            let value = max(-1, min(1, wave * envelope))
             samples.append(Int16(value * Double(Int16.max)))
         }
 

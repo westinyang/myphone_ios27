@@ -16,11 +16,18 @@ final class KeyToneTests: XCTestCase {
 
             let bytes = Array(data.dropFirst(44))
             var peak: Int16 = 0
+            var sumSquares = 0.0
+            var sampleCount = 0
             for offset in stride(from: 0, to: bytes.count - 1, by: 2) {
                 let bits = UInt16(bytes[offset]) | (UInt16(bytes[offset + 1]) << 8)
-                peak = max(peak, Int16(bitPattern: bits))
+                let sample = Int16(bitPattern: bits)
+                peak = max(peak, sample)
+                sumSquares += Double(sample) * Double(sample)
+                sampleCount += 1
             }
             XCTAssertGreaterThan(Int(peak), 32_000, "Tone should use full-scale output")
+            let rms = sqrt(sumSquares / Double(sampleCount)) / Double(Int16.max)
+            XCTAssertEqual(rms, 0.5, accuracy: 0.02, "Tone must remain a clean, unclipped dual sine")
         }
 
         XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
