@@ -1,9 +1,7 @@
-"""Turn the provided rounded, transparent icon into an opaque 1024px AppIcon.
+"""Turn the provided Phone icon into an opaque 1024px AppIcon.
 
-The source already has its own rounded, glass-like mask. App icons must be
-opaque squares, so the transparent corners are extended from the nearest
-opaque edge colour and the original partial-alpha edge is composited over
-that extension. iOS can then apply its own mask without white corner seams.
+The shortcut-extracted source is already an opaque 512px square. Older
+transparent-source handling is retained for reference artwork with alpha.
 """
 
 from __future__ import annotations
@@ -17,12 +15,7 @@ from PIL import Image, ImageCms
 
 
 ROOT = Path(__file__).resolve().parent.parent
-# The original 400 px artwork had a broader, more neutral-white top/bottom
-# rim than the system Phone icon on iOS 27.3.1. The v2 source blends the
-# original with a measured edge correction: full strength on the outer ~1.5
-# display pixels at the top, about half strength below that, and 85% at the
-# bottom, following two simulator Home Screen renderings compared with the
-# system icon. Handset artwork and alpha are unchanged.
+# System Phone icon extracted with Shortcuts on iOS 27.3.1 (512px opaque).
 SOURCE = ROOT / "artwork" / "AppIconSource-v2.png"
 OUTPUT = (
     ROOT
@@ -49,6 +42,9 @@ def convert_to_srgb(image: Image.Image) -> Image.Image:
 
 
 def make_opaque_square(image: Image.Image, size: int = 1024) -> Image.Image:
+    if "A" not in image.getbands():
+        return convert_to_srgb(image).resize((size, size), Image.Resampling.LANCZOS)
+
     alpha = np.array(image.getchannel("A"))
     rgb = np.array(convert_to_srgb(image))
 
