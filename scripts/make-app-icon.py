@@ -19,9 +19,10 @@ from PIL import Image, ImageCms
 ROOT = Path(__file__).resolve().parent.parent
 # The original 400 px artwork had a broader, more neutral-white top/bottom
 # rim than the system Phone icon on iOS 27.3.1. The v2 source blends the
-# original with a measured edge correction (about half strength at the top,
-# 85% at the bottom) so the rendered highlight width sits between the two
-# observed Home Screen renderings. Handset artwork and alpha are unchanged.
+# original with a measured edge correction: full strength on the outer ~1.5
+# display pixels at the top, about half strength below that, and 85% at the
+# bottom, following two simulator Home Screen renderings compared with the
+# system icon. Handset artwork and alpha are unchanged.
 SOURCE = ROOT / "artwork" / "AppIconSource-v2.png"
 OUTPUT = (
     ROOT
