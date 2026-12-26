@@ -74,6 +74,7 @@
 - 按键音为 touch-down 即输入并发声：`DialKeyButton` 的同时手势在手指按下时调用输入和 `KeyTonePlayer.press`，在抬起时调用 `release`。每个键声是峰值 1.0（RMS 约 0.5）的纯双音 DTMF 正弦波，不做软限幅或其他波形失真处理；轻点至少响 0.22 s，按住最长 1.0 s。当前使用 `AVAudioPlayer` + `.ambient`，播放器音量 1.0，由系统媒体输出音量控制，松手后先做 15 ms 音量淡出再停止，因此不会在轻点末尾硬切出爆音。此前尝试过 `AudioServicesPlaySystemSound` 的系统声音通道：虽然更接近原版的音量分类，但公开 API 只能 `AudioServicesDisposeSystemSoundID` 硬停，短按结束仍有 click/pop，振幅降到 0.5 后整体仍比原版响；按用户选择最终退回媒体音量方案。媒体音量本身可由用户调到接近原版的档位。0.2.6 的 0.11 s 最小音长被反馈为短按显得过短；0.2.7 把最小音长恢复到 0.22 s（包含 15 ms 淡出和停止缓冲后实际约 0.25 s），长按 1.0 s 上限不变。
 - 所有按键（数字、星号、井号、长按 `0`、删除键、呼叫键、关闭按钮）均不主动触发触感反馈；原型反馈生成器已移除。
 - 动画流畅性：十二个 `.glassEffect(.interactive())` 键全部放入同一个 `GlassEffectContainer(spacing: 0)`，避免每次按键重建独立的玻璃背景；号码标题改为按字符数直接选择一个字号，不再用六候选 `ViewThatFits` 在每个输入上测量六份 HStack；按键说明由逐字 `HStack` 改为单个 `Text` 加前导 3 pt 居中补偿。这样既保持原截图几何，又消除大量输入、长按回删后临时视图数量膨胀造成的掉帧。
+- 0.2.6 重新使用 `AVAudioPlayer` 后曾恢复每键一次的 `AVAudioSession.setActive`、`prepareToPlay` 和 `stop`，这些主线程音频调用会让按键弹簧再次掉帧。当前把会话激活移到启动/回前台，播放器只在启动时 prepare；每个键按下只做 `currentTime=0` 和 `play`，松手淡出后用 `pause` 并归零播放头，保留缓冲资源等待下一次按键。
 - 编辑设备标识符页去掉了“这些值只保存在此 App 中…”说明文字，也不再显示序列号（SN）输入项；页面只保留 IMEI 与 IMEI2。序列号仍作为旧存档与内部演示字段保留，不参与编辑。
 
 ## 共享设备标识符页

@@ -22,25 +22,30 @@ final class KeyTonePlayer {
 
     private init() {}
 
-    /// Build all twelve player buffers before the first touch. This keeps the
-    /// tone synchronous with input on the very first key press.
+    /// Build all twelve player buffers before the first touch. Activate the
+    /// audio session once here instead of on every key press: the per-touch
+    /// setActive/prepare calls caused the press spring to miss frames.
     func prepare() {
-        configureSessionIfNeeded()
+        reactivateSession()
         for key in DialKey.allCases {
             _ = player(for: key)
         }
     }
 
-    /// Starts the DTMF tone at touch-down on the media output-volume route.
-    func press(_ key: DialKey) {
+    /// Call when the app becomes active again. Keeping activation out of
+    /// touch-down leaves only the fast currentTime/play calls on the press path.
+    func reactivateSession() {
         configureSessionIfNeeded()
         try? AVAudioSession.sharedInstance().setActive(true)
+    }
 
+    /// Starts the DTMF tone at touch-down on the media output-volume route.
+    func press(_ key: DialKey) {
         releaseTask?.cancel()
         releaseTask = nil
 
         if let activePlayer {
-            activePlayer.stop()
+            activePlayer.pause()
             activePlayer.volume = 1
         }
 
@@ -56,7 +61,6 @@ final class KeyTonePlayer {
         pressStartedAt = Date()
         player.currentTime = 0
         player.volume = 1
-        player.prepareToPlay()
         player.play()
     }
 
@@ -94,7 +98,11 @@ final class KeyTonePlayer {
                 return
             }
 
-            player.stop()
+            // Pause keeps the preloaded player resources warm for the next
+            // tap; stop() released them and made every key re-prepare. Reset
+            // the playhead for the next press while the player is silent.
+            player.pause()
+            player.currentTime = 0
             player.volume = 1
             self.activePlayer = nil
             self.activeKey = nil

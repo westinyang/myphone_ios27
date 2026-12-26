@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @ObservedObject var model: PhoneModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -23,6 +24,11 @@ struct RootView: View {
         )
         .task { @MainActor in
             KeyTonePlayer.shared.prepare()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                KeyTonePlayer.shared.reactivateSession()
+            }
         }
     }
 }
