@@ -1,114 +1,45 @@
 import AVFoundation
+import Dispatch
 import Foundation
 
-/// Key tones use the active audio session's (media) output volume. The system
-/// Phone routes its tones differently, but the public system-sound API cannot
-/// stop smoothly; this controlled player gives a clean attack and tail.
+/// Key tones use the active audio session's (media) output volume. All
+/// AVAudioPlayer work runs on a serial audio queue so stopping, fading and
+/// starting the next tone never sit on the main thread during a key spring.
 @MainActor
 final class KeyTonePlayer {
     static let shared = KeyTonePlayer()
 
     /// A quick tap keeps the fuller release tail heard before; a held key
     /// tone stops after 1.0 s.
-    static let minimumToneDuration: TimeInterval = 0.22
-    static let maximumToneDuration: TimeInterval = 1.0
+    nonisolated static let minimumToneDuration: TimeInterval = 0.22
+    nonisolated static let maximumToneDuration: TimeInterval = 1.0
 
-    private var players: [DialKey: AVAudioPlayer] = [:]
-    private var activeKey: DialKey?
-    private var activePlayer: AVAudioPlayer?
-    private var pressStartedAt: Date?
-    private var releaseTask: Task<Void, Never>?
+    private let engine = ToneEngine()
     private var didConfigureSession = false
 
     private init() {}
 
-    /// Build all twelve player buffers before the first touch. Activate the
-    /// audio session once here instead of on every key press: the per-touch
-    /// setActive/prepare calls caused the press spring to miss frames.
+    /// Build all twelve players on the audio queue before the first touch.
+    /// Activate the audio session here instead of on every key press.
     func prepare() {
-        reactivateSession()
-        for key in DialKey.allCases {
-            _ = player(for: key)
-        }
+        configureSessionIfNeeded()
+        try? AVAudioSession.sharedInstance().setActive(true)
+        engine.prepare()
     }
 
     /// Call when the app becomes active again. Keeping activation out of
-    /// touch-down leaves only the fast currentTime/play calls on the press path.
+    /// touch-down leaves only tiny queue submissions on the press path.
     func reactivateSession() {
         configureSessionIfNeeded()
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    /// Starts the DTMF tone at touch-down on the media output-volume route.
     func press(_ key: DialKey) {
-        releaseTask?.cancel()
-        releaseTask = nil
-
-        if let activePlayer {
-            activePlayer.pause()
-            activePlayer.volume = 1
-        }
-
-        guard let player = player(for: key) else {
-            activeKey = nil
-            activePlayer = nil
-            pressStartedAt = nil
-            return
-        }
-
-        activeKey = key
-        activePlayer = player
-        pressStartedAt = Date()
-        player.currentTime = 0
-        player.volume = 1
-        player.play()
+        engine.press(key)
     }
 
-    /// Releases the current key. A minimum ring time keeps very fast taps
-    /// audible; an early release fades the remaining tone instead of clicking.
     func release(_ key: DialKey) {
-        guard activeKey == key,
-              let player = activePlayer,
-              let pressStartedAt
-        else {
-            return
-        }
-
-        let elapsed = Date().timeIntervalSince(pressStartedAt)
-        let remaining = max(0, Self.minimumToneDuration - elapsed)
-        let playerID = ObjectIdentifier(player)
-        releaseTask?.cancel()
-        releaseTask = Task { @MainActor [weak self] in
-            if remaining > 0 {
-                try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
-            }
-            guard let self, !Task.isCancelled,
-                  let active = self.activePlayer,
-                  ObjectIdentifier(active) == playerID
-            else {
-                return
-            }
-
-            player.setVolume(0, fadeDuration: 0.015)
-            try? await Task.sleep(for: .milliseconds(20))
-            guard !Task.isCancelled,
-                  let active = self.activePlayer,
-                  ObjectIdentifier(active) == playerID
-            else {
-                return
-            }
-
-            // Pause keeps the preloaded player resources warm for the next
-            // tap; stop() released them and made every key re-prepare. Reset
-            // the playhead for the next press while the player is silent.
-            player.pause()
-            player.currentTime = 0
-            player.volume = 1
-            self.activePlayer = nil
-            self.activeKey = nil
-            self.pressStartedAt = nil
-            self.releaseTask = nil
-        }
+        engine.release(key)
     }
 
     private func configureSessionIfNeeded() {
@@ -121,22 +52,7 @@ final class KeyTonePlayer {
         )
     }
 
-    private func player(for key: DialKey) -> AVAudioPlayer? {
-        if let existing = players[key] {
-            return existing
-        }
-        guard let data = Self.makeToneData(for: key),
-              let player = try? AVAudioPlayer(data: data)
-        else {
-            return nil
-        }
-        player.volume = 1
-        player.prepareToPlay()
-        players[key] = player
-        return player
-    }
-
-    static func makeToneData(for key: DialKey) -> Data? {
+    nonisolated static func makeToneData(for key: DialKey) -> Data? {
         let sampleRate = 44_100.0
         let duration = maximumToneDuration
         let frameCount = Int(sampleRate * duration)
@@ -178,7 +94,7 @@ final class KeyTonePlayer {
         return data
     }
 
-    private static func frequencies(for key: DialKey) -> (low: Double, high: Double) {
+    nonisolated private static func frequencies(for key: DialKey) -> (low: Double, high: Double) {
         switch key {
         case .one: return (697, 1209)
         case .two: return (697, 1336)
@@ -192,6 +108,109 @@ final class KeyTonePlayer {
         case .star: return (941, 1209)
         case .zero: return (941, 1336)
         case .hash: return (941, 1477)
+        }
+    }
+}
+
+/// Owns all player state and performs every AVAudioPlayer call on one serial
+/// queue. The main actor only submits the press/release event.
+private final class ToneEngine: @unchecked Sendable {
+    private let queue = DispatchQueue(
+        label: "com.myphone.ios27.keytone",
+        qos: .userInteractive
+    )
+    private var players: [DialKey: AVAudioPlayer] = [:]
+    private var activeKey: DialKey?
+    private var activePlayer: AVAudioPlayer?
+    private var pressStartedAt: Date?
+    private var pressSequence: UInt64 = 0
+    private let minimumToneDuration = KeyTonePlayer.minimumToneDuration
+
+    func prepare() {
+        queue.async { [weak self] in
+            guard let self, self.players.isEmpty else { return }
+            for key in DialKey.allCases {
+                guard let data = KeyTonePlayer.makeToneData(for: key),
+                      let player = try? AVAudioPlayer(data: data)
+                else {
+                    continue
+                }
+                player.volume = 1
+                player.prepareToPlay()
+                self.players[key] = player
+            }
+        }
+    }
+
+    func press(_ key: DialKey) {
+        queue.async { [weak self] in
+            guard let self else { return }
+
+            if let activePlayer = self.activePlayer {
+                activePlayer.pause()
+                activePlayer.volume = 1
+            }
+
+            guard let player = self.players[key] else {
+                self.activeKey = nil
+                self.activePlayer = nil
+                self.pressStartedAt = nil
+                return
+            }
+
+            self.pressSequence &+= 1
+            self.activeKey = key
+            self.activePlayer = player
+            self.pressStartedAt = Date()
+            player.currentTime = 0
+            player.volume = 1
+            player.play()
+        }
+    }
+
+    func release(_ key: DialKey) {
+        queue.async { [weak self] in
+            guard let self,
+                  self.activeKey == key,
+                  let pressStartedAt = self.pressStartedAt
+            else {
+                return
+            }
+
+            let elapsed = Date().timeIntervalSince(pressStartedAt)
+            let delay = max(0, self.minimumToneDuration - elapsed)
+            let sequence = self.pressSequence
+
+            self.queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self,
+                      self.pressSequence == sequence,
+                      self.activeKey == key,
+                      let player = self.activePlayer
+                else {
+                    return
+                }
+
+                // Early release fades instead of clicking. Pause keeps the
+                // preloaded player resources warm; reset the playhead for the
+                // next press and clear ownership only if no newer press came in.
+                player.setVolume(0, fadeDuration: 0.015)
+                self.queue.asyncAfter(deadline: .now() + 0.020) { [weak self] in
+                    guard let self,
+                          self.pressSequence == sequence,
+                          self.activeKey == key,
+                          let player = self.activePlayer
+                    else {
+                        return
+                    }
+
+                    player.pause()
+                    player.currentTime = 0
+                    player.volume = 1
+                    self.activeKey = nil
+                    self.activePlayer = nil
+                    self.pressStartedAt = nil
+                }
+            }
         }
     }
 }
