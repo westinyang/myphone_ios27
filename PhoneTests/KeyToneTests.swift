@@ -1,4 +1,5 @@
 import AVFoundation
+import AudioToolbox
 import XCTest
 @testable import MyPhone
 
@@ -32,5 +33,22 @@ final class KeyToneTests: XCTestCase {
 
         XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
         XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.2)
+    }
+
+    @MainActor
+    func testGeneratedToneCanBeRegisteredAsASystemSound() throws {
+        let data = try XCTUnwrap(KeyTonePlayer.makeToneData(for: .five))
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("key-tone-test-\(UUID().uuidString).wav")
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        var soundID: SystemSoundID = 0
+        XCTAssertEqual(
+            AudioServicesCreateSystemSoundID(url as CFURL, &soundID),
+            kAudioServicesNoError
+        )
+        XCTAssertNotEqual(soundID, 0)
+        AudioServicesDisposeSystemSoundID(soundID)
     }
 }

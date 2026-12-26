@@ -6,14 +6,11 @@ struct DialerHeader: View {
     var body: some View {
         Group {
             if !text.isEmpty {
-                ViewThatFits(in: .horizontal) {
-                    numberLine(fontSize: 36)
-                    numberLine(fontSize: 30)
-                    numberLine(fontSize: 25)
-                    numberLine(fontSize: 21)
-                    numberLine(fontSize: 17)
-                    numberLine(fontSize: 14)
-                }
+                // Pick one size instead of measuring six copies of the whole
+                // glyph run on every keystroke. Long dial strings previously
+                // rebuilt hundreds of Text views on each input/delete update,
+                // which made the key spring miss frames after sustained typing.
+                numberLine(fontSize: fontSize(for: text.count))
                 .padding(.horizontal, 64)
                 .padding(.top, 34)
                 .frame(maxWidth: .infinity)
@@ -25,6 +22,17 @@ struct DialerHeader: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 112, alignment: .top)
+    }
+
+    private func fontSize(for characterCount: Int) -> CGFloat {
+        switch characterCount {
+        case ...13: return 36
+        case ...16: return 30
+        case ...20: return 25
+        case ...24: return 21
+        case ...28: return 17
+        default: return 14
+        }
     }
 
     /// A centered glyph run. On the CI runtime SF Pro's 36 pt digits advance

@@ -87,7 +87,11 @@ private struct DeleteKeyButton: View {
                 Image(systemName: "delete.left.fill")
                     .resizable()
                     .frame(width: 33, height: 24)
-                    .foregroundStyle(Color.primary.opacity(0.102))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(
+                        Color.primary.opacity(0.102),
+                        Color.primary.opacity(0.102)
+                    )
                     .offset(x: -0.17, y: 0.65)
                 Image(systemName: "delete.left.fill")
                     .resizable()

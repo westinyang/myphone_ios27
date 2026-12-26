@@ -107,20 +107,19 @@ private struct DialKeyFace: View {
     }
 }
 
-/// Explicit inter-character spacing keeps the group centered on the digit.
-/// `Text.kerning` also appends trailing space after the last character,
-/// which shifted ABC / DEF / TUV etc. about 1.5 pt to the left.
+/// A single Text keeps the key label cheap to animate. `Text.kerning` also
+/// appends trailing space after the last character, which shifted ABC / DEF /
+/// TUV about 1.5 pt to the left; the matching leading inset recenters the ink
+/// without building a separate HStack of one Text per letter.
 private struct CaptionLine: View {
     let text: String
 
     var body: some View {
-        HStack(spacing: PhoneTypography.keyCaptionTracking) {
-            ForEach(Array(text.enumerated()), id: \.offset) { _, character in
-                Text(String(character))
-                    .font(PhoneTypography.keyCaption)
-            }
-        }
-        .accessibilityHidden(true)
+        Text(text)
+            .font(PhoneTypography.keyCaption)
+            .kerning(PhoneTypography.keyCaptionTracking)
+            .padding(.leading, PhoneTypography.keyCaptionTracking)
+            .accessibilityHidden(true)
     }
 }
 
@@ -133,17 +132,23 @@ struct DialKeypad: View {
         GeometryReader { proxy in
             let diameter = DialerMetrics.keyDiameter(availableWidth: proxy.size.width)
 
-            VStack(spacing: DialerMetrics.keyRowGap) {
-                ForEach(DialKey.rows, id: \.self) { row in
-                    HStack(spacing: DialerMetrics.keyHorizontalGap) {
-                        ForEach(row) { key in
-                            DialKeyButton(
-                                key: key,
-                                diameter: diameter,
-                                onPress: { onPress(key) },
-                                onRelease: { onRelease(key) },
-                                onLongPress: key == .zero ? onLongPressZero : nil
-                            )
+            // Keep all twelve interactive glass keys in one render group.
+            // Without a container every press can force separate glass
+            // backdrops to be rebuilt, which showed up as stutter after a long
+            // run of presses.
+            GlassEffectContainer(spacing: 0) {
+                VStack(spacing: DialerMetrics.keyRowGap) {
+                    ForEach(DialKey.rows, id: \.self) { row in
+                        HStack(spacing: DialerMetrics.keyHorizontalGap) {
+                            ForEach(row) { key in
+                                DialKeyButton(
+                                    key: key,
+                                    diameter: diameter,
+                                    onPress: { onPress(key) },
+                                    onRelease: { onRelease(key) },
+                                    onLongPress: key == .zero ? onLongPressZero : nil
+                                )
+                            }
                         }
                     }
                 }
