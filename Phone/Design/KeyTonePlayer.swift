@@ -1,9 +1,9 @@
-import AudioToolbox
+import AVFoundation
 import Foundation
 
-/// The system Phone keypad follows the Alerts & System Sounds volume rather
-/// than the media volume. `AudioServicesPlaySystemSound` is the public API on
-/// that route; `AVAudioPlayer` is deliberately not used for key tones.
+/// Key tones use the active audio session's (media) output volume. The system
+/// Phone routes its tones differently, but the public system-sound API cannot
+/// stop smoothly; this controlled player gives a clean attack and tail.
 @MainActor
 final class KeyTonePlayer {
     static let shared = KeyTonePlayer()
@@ -11,91 +11,120 @@ final class KeyTonePlayer {
     /// A quick tap still rings briefly; a held key tone stops after 1.0 s.
     static let minimumToneDuration: TimeInterval = 0.11
     static let maximumToneDuration: TimeInterval = 1.0
-    /// Apple's extracted DTMF sample measures about 0.50 peak and
-    /// 0.25 RMS (-12 dBFS). Full scale on the system-sound route clipped and
-    /// was clearly louder than the Phone app, so match that reference level.
-    static let tonePeakAmplitude: Double = 0.5
 
-    private var fileURLs: [DialKey: URL] = [:]
-    private var soundIDs: [DialKey: SystemSoundID] = [:]
+    private var players: [DialKey: AVAudioPlayer] = [:]
     private var activeKey: DialKey?
+    private var activePlayer: AVAudioPlayer?
     private var pressStartedAt: Date?
     private var releaseTask: Task<Void, Never>?
-    private var didPrepare = false
+    private var didConfigureSession = false
 
     private init() {}
 
+    /// Build all twelve player buffers before the first touch. This keeps the
+    /// tone synchronous with input on the very first key press.
     func prepare() {
-        guard !didPrepare else { return }
-        didPrepare = true
-
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MyPhoneKeyTones", isDirectory: true)
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-
+        configureSessionIfNeeded()
         for key in DialKey.allCases {
-            let fileURL = directory.appendingPathComponent(
-                "\(key.accessibilityIdentifier).wav"
-            )
-            if let data = Self.makeToneData(for: key) {
-                try? data.write(to: fileURL, options: .atomic)
-                fileURLs[key] = fileURL
-            }
-            _ = soundID(for: key)
+            _ = player(for: key)
         }
     }
 
-    /// Plays immediately at touch-down on the system-sound volume route.
+    /// Starts the DTMF tone at touch-down on the media output-volume route.
     func press(_ key: DialKey) {
+        configureSessionIfNeeded()
+        try? AVAudioSession.sharedInstance().setActive(true)
+
         releaseTask?.cancel()
         releaseTask = nil
-        stopActiveSound()
 
-        guard let id = soundID(for: key) else { return }
+        if let activePlayer {
+            activePlayer.stop()
+            activePlayer.volume = 1
+        }
+
+        guard let player = player(for: key) else {
+            activeKey = nil
+            activePlayer = nil
+            pressStartedAt = nil
+            return
+        }
+
         activeKey = key
+        activePlayer = player
         pressStartedAt = Date()
-        AudioServicesPlaySystemSound(id)
+        player.currentTime = 0
+        player.volume = 1
+        player.prepareToPlay()
+        player.play()
     }
 
-    /// Stops at release. If the key was only touched briefly, let the tone
-    /// finish the same 110 ms minimum before disposing the system sound.
+    /// Releases the current key. A minimum ring time keeps very fast taps
+    /// audible; an early release fades the remaining tone instead of clicking.
     func release(_ key: DialKey) {
-        guard activeKey == key, let pressStartedAt else { return }
+        guard activeKey == key,
+              let player = activePlayer,
+              let pressStartedAt
+        else {
+            return
+        }
+
         let elapsed = Date().timeIntervalSince(pressStartedAt)
         let remaining = max(0, Self.minimumToneDuration - elapsed)
-
+        let playerID = ObjectIdentifier(player)
         releaseTask?.cancel()
         releaseTask = Task { @MainActor [weak self] in
             if remaining > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
             }
-            guard !Task.isCancelled, let self, self.activeKey == key else { return }
-            self.stopActiveSound()
+            guard let self, !Task.isCancelled,
+                  let active = self.activePlayer,
+                  ObjectIdentifier(active) == playerID
+            else {
+                return
+            }
+
+            player.setVolume(0, fadeDuration: 0.015)
+            try? await Task.sleep(for: .milliseconds(20))
+            guard !Task.isCancelled,
+                  let active = self.activePlayer,
+                  ObjectIdentifier(active) == playerID
+            else {
+                return
+            }
+
+            player.stop()
+            player.volume = 1
+            self.activePlayer = nil
+            self.activeKey = nil
+            self.pressStartedAt = nil
+            self.releaseTask = nil
         }
     }
 
-    private func stopActiveSound() {
-        guard let key = activeKey else { return }
-        activeKey = nil
-        pressStartedAt = nil
-
-        guard let id = soundIDs.removeValue(forKey: key) else { return }
-        // Disposing is the only public way to end a System Sound early. The
-        // fixed WAV remains on disk and is registered again for the next press.
-        AudioServicesDisposeSystemSoundID(id)
+    private func configureSessionIfNeeded() {
+        guard !didConfigureSession else { return }
+        didConfigureSession = true
+        try? AVAudioSession.sharedInstance().setCategory(
+            .ambient,
+            mode: .default,
+            options: [.mixWithOthers]
+        )
     }
 
-    private func soundID(for key: DialKey) -> SystemSoundID? {
-        if let existing = soundIDs[key] {
+    private func player(for key: DialKey) -> AVAudioPlayer? {
+        if let existing = players[key] {
             return existing
         }
-        guard let url = fileURLs[key] else { return nil }
-        var id: SystemSoundID = 0
-        guard AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError else {
+        guard let data = Self.makeToneData(for: key),
+              let player = try? AVAudioPlayer(data: data)
+        else {
             return nil
         }
-        soundIDs[key] = id
-        return id
+        player.volume = 1
+        player.prepareToPlay()
+        players[key] = player
+        return player
     }
 
     static func makeToneData(for key: DialKey) -> Data? {
@@ -114,10 +143,9 @@ final class KeyTonePlayer {
             let wave = (sin(2 * .pi * frequencies.low * time)
                 + sin(2 * .pi * frequencies.high * time)) / 2
 
-            // Keep the original clean two-sine timbre at the same level as
-            // Apple's DTMF sample instead of driving the system-sound route
-            // into clipping.
-            let value = max(-1, min(1, wave * envelope * Self.tonePeakAmplitude))
+            // Keep the original clean two-sine timbre and use the full scale.
+            // The caller can raise the media volume to match the Phone app.
+            let value = max(-1, min(1, wave * envelope))
             samples.append(Int16(value * Double(Int16.max)))
         }
 

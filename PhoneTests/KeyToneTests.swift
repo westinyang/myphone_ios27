@@ -1,5 +1,4 @@
 import AVFoundation
-import AudioToolbox
 import XCTest
 @testable import MyPhone
 
@@ -26,34 +25,13 @@ final class KeyToneTests: XCTestCase {
                 sumSquares += Double(sample) * Double(sample)
                 sampleCount += 1
             }
-            XCTAssertEqual(
-                Double(peak) / Double(Int16.max),
-                KeyTonePlayer.tonePeakAmplitude,
-                accuracy: 0.002,
-                "Tone should match Apple's 0.5 full-scale peak"
-            )
+            XCTAssertGreaterThan(Int(peak), 32_000, "Tone should use full-scale output")
             let rms = sqrt(sumSquares / Double(sampleCount)) / Double(Int16.max)
-            XCTAssertEqual(rms, 0.25, accuracy: 0.01, "Tone must remain a clean, unclipped dual sine")
+            XCTAssertEqual(rms, 0.5, accuracy: 0.02, "Tone must remain a clean, unclipped dual sine")
         }
 
         XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
         XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.0)
     }
 
-    @MainActor
-    func testGeneratedToneCanBeRegisteredAsASystemSound() throws {
-        let data = try XCTUnwrap(KeyTonePlayer.makeToneData(for: .five))
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("key-tone-test-\(UUID().uuidString).wav")
-        try data.write(to: url)
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        var soundID: SystemSoundID = 0
-        XCTAssertEqual(
-            AudioServicesCreateSystemSoundID(url as CFURL, &soundID),
-            kAudioServicesNoError
-        )
-        XCTAssertNotEqual(soundID, 0)
-        AudioServicesDisposeSystemSoundID(soundID)
-    }
 }

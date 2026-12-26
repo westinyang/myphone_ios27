@@ -88,10 +88,12 @@ private struct DeleteKeyButton: View {
                     .resizable()
                     .frame(width: 33, height: 24)
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(
-                        Color.primary.opacity(0.102),
-                        Color.primary.opacity(0.102)
-                    )
+                    // Both symbol layers must be opaque before the whole icon
+                    // gets its 10.2% alpha. Applying alpha to each palette
+                    // layer separately made their overlap twice as dark and
+                    // produced a ghost/shadow around the black X.
+                    .foregroundStyle(Color.primary, Color.primary)
+                    .opacity(0.102)
                     .offset(x: -0.17, y: 0.65)
                 Image(systemName: "delete.left.fill")
                     .resizable()
