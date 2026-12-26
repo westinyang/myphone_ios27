@@ -309,5 +309,16 @@ final class PhoneUITests: XCTestCase {
         attachScreenshot(app, named: "layout-identifiers")
         app.buttons["identifiers-close"].tap()
         XCTAssertFalse(app.buttons["identifiers-close"].waitForExistence(timeout: 2))
+
+        // Keep a Home Screen capture so the rendered app icon can be compared
+        // with the system Phone icon instead of only checking the source PNG.
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        let homeScreenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        homeScreenshot.name = "home-icon"
+        homeScreenshot.lifetime = .keepAlways
+        add(homeScreenshot)
     }
 }
