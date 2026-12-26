@@ -17,7 +17,12 @@ from PIL import Image, ImageCms
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "artwork" / "AppIconSource.webp"
+# The original 400 px artwork had a broader, more neutral-white top/bottom
+# rim than the system Phone icon on iOS 27.3.1. The v2 source was made by
+# subtracting the measured overshoot at the two horizontal edges from the
+# original source (the screenshot's other areas already matched the system
+# icon), while keeping the original alpha and handset artwork unchanged.
+SOURCE = ROOT / "artwork" / "AppIconSource-v2.png"
 OUTPUT = (
     ROOT
     / "Phone"
