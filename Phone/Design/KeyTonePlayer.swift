@@ -8,8 +8,9 @@ import Foundation
 final class KeyTonePlayer {
     static let shared = KeyTonePlayer()
 
-    /// A quick tap still rings briefly; a held key tone stops after 1.0 s.
-    static let minimumToneDuration: TimeInterval = 0.11
+    /// A quick tap keeps the fuller release tail heard before; a held key
+    /// tone stops after 1.0 s.
+    static let minimumToneDuration: TimeInterval = 0.22
     static let maximumToneDuration: TimeInterval = 1.0
 
     private var players: [DialKey: AVAudioPlayer] = [:]

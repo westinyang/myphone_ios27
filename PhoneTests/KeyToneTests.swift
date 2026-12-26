@@ -30,7 +30,7 @@ final class KeyToneTests: XCTestCase {
             XCTAssertEqual(rms, 0.5, accuracy: 0.02, "Tone must remain a clean, unclipped dual sine")
         }
 
-        XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.11)
+        XCTAssertEqual(KeyTonePlayer.minimumToneDuration, 0.22)
         XCTAssertEqual(KeyTonePlayer.maximumToneDuration, 1.0)
     }
 

@@ -9,7 +9,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 - 拨号空闲态：iPhone 17 Pro Max 参考位置的 4×3 圆形玻璃键、纯色绿色通话键、“通话 / 联系人 / 拨号键盘”三项胶囊底栏和独立搜索圆钮。
 - 输入态：顶部居中的大号号码、通话键左侧的添加联系人图标、右侧删除键；通话键保持居中，删空后两侧图标消失。
 - 按键字体：号码标题使用 SF Pro Display Regular 36（按目标测量微调字距，相邻 `0` 约 22.2 pt）；键数字使用 SF Pro Display Regular 40.7 以达到目标包围盒；键字母使用 SF Pro Display Bold 12、字距 3；`*` 使用 SF Pro 的 U+2217 `∗`，`#` 不是普通文字井号或 SF Symbols 的 `number`，而是按目标轮廓绘制的轻微左倾粗体叉号。三者都按目标包围盒居中。
-- 按键反馈：数字在手指按下、尚未抬起时立即输入并开始播放 DTMF 按键音。轻点最少响约 110 ms；按住时声音持续，最长约 1.0 s，松开后约 15 ms 淡出。每个键音是峰值 1.0（RMS 约 0.5）的纯双音正弦波，不做波形限幅或失真处理；通过 `AVAudioPlayer`（`.ambient`、播放器音量 1.0）走媒体输出音量，可调高手机媒体音量以接近原版。按下时（不等待长按识别）数字与玻璃作为一个整体立刻开始弹性放大；玻璃同时启用原生 `.interactive()` 以保留按住拖动的拉伸形变。不额外绘制边框，所以放大时不会出现内圈细线。删除键点按删除一位，长按约 200 ms 后快速连续删除（约 45 ms 一位），不会一次清空。所有拨号键均不主动触发触感。
+- 按键反馈：数字在手指按下、尚未抬起时立即输入并开始播放 DTMF 按键音。轻点最少响约 220 ms；按住时声音持续，最长约 1.0 s，松开后约 15 ms 淡出。每个键音是峰值 1.0（RMS 约 0.5）的纯双音正弦波，不做波形限幅或失真处理；通过 `AVAudioPlayer`（`.ambient`、播放器音量 1.0）走媒体输出音量，可调高手机媒体音量以接近原版。按下时（不等待长按识别）数字与玻璃作为一个整体立刻开始弹性放大；玻璃同时启用原生 `.interactive()` 以保留按住拖动的拉伸形变。不额外绘制边框，所以放大时不会出现内圈细线。删除键点按删除一位，长按约 200 ms 后快速连续删除（约 45 ms 一位），不会一次清空。所有拨号键均不主动触发触感。
 - 动画性能：十二个玻璃键放在同一个 `GlassEffectContainer` 中；号码标题按长度选择一个字号，每次只构建一份字形，不再用 `ViewThatFits` 同时测量六份；按键说明使用单个 `Text` 而不是逐字 `HStack`。大量输入和长按连删时不会反复创建数百个临时文本视图。
 - `*#06#`：自动弹出大尺寸系统 sheet；标题、说明、`IMEI` / `IMEI2` 标签和两条 Code 128 条码。深色模式使用 308×70 pt 的白色条码底板，上下各留 13 pt。
 - `*#0000#` 编辑页只保留 IMEI / IMEI2 两项，不再显示序列号（SN）或提示说明文字。
@@ -82,7 +82,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 | [PhoneTests](PhoneTests) | 单元测试、布局规则与 Code 128 参考夹具 |
 | [PhoneUITests](PhoneUITests) | 真机风格交互测试与截图附件 |
 | [scripts/package-unsigned-ipa.sh](scripts/package-unsigned-ipa.sh) | 无签名 archive 打包、SHA-256、包名断言 |
-| [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把校准后的圆角图标源图扩展为不透明 1024 px AppIcon |
+| [scripts/make-app-icon.py](scripts/make-app-icon.py) | 把用户提供的圆角图标扩展为不透明 1024 px AppIcon |
 | [scripts/select_simulators.py](scripts/select_simulators.py) | 为 CI 选择通用 iOS runtime 上的 iPhone 17 Pro Max 参考模拟器（排除 iPhone Duo 专用 runtime） |
 | [scripts/run-layout-tests.sh](scripts/run-layout-tests.sh) | 可选的手动多尺寸 `testLayoutSmoke` 脚本；当前 CI 不运行 |
 | [scripts/export-screenshots.sh](scripts/export-screenshots.sh) | 导出 XCTest 截图附件 |
@@ -95,7 +95,7 @@ iPhone 17 Pro Max（440×956 pt，iOS 27.3.1）系统电话界面的独立复刻
 - 系统状态栏的时间、电量、灵动岛和 Home 指示条由系统绘制，不能由 App 固定成参考图内容。
 - 功能限于要求内的两个暗码和拨号外观。没有通话、联系人、最近记录或语音留言实现，也没有读取真实 IMEI 的能力。
 - Liquid Glass 的高光、折射等由公开 API 渲染；不能复刻系统 Phone 的私有组件。像素叠图验收对象限定为 iPhone 17 Pro Max、iOS 27.3.1 的四张参考图；当前不保证其他屏幕尺寸或系统版本。编辑页仍没有用户参考图。
-- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不从 IPA 提取图片或二进制，界面图标使用 SF Symbols，字体使用系统字体。桌面 App 图标来自用户提供的 [原始源图](artwork/AppIconSource.webp)；[v2 源图](artwork/AppIconSource-v2.png) 对照真机系统 Phone 图标减薄并减弱了上下边缘的白色高光，保留原图标的绿色渐变、听筒形状和透明圆角。再由 [转换脚本](scripts/make-app-icon.py) 扩展为不透明 1024 px AppIcon。分发前请自行确认该图标的权利归属。
+- IPA 解包不等于可反编译；系统 Phone 不是普通商店 IPA。本工程不从 IPA 提取图片或二进制，界面图标使用 SF Symbols，字体使用系统字体。桌面 App 图标来自用户提供的 [源图](artwork/AppIconSource.webp)，由 [转换脚本](scripts/make-app-icon.py) 扩展为不透明 1024 px AppIcon。分发前请自行确认该图标的权利归属。
 - Code 128 的符号宽度表参考 ZXing，归属与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 参考：[Apple Liquid Glass 自定义视图](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) · [GitHub Xcode 27 runner](https://github.blog/changelog/2026-10-16-xcode-27-runner-image-generally-available/) · [Sideloadly](https://github.com/SideloadlyiOS/Sideloadly-Download)
